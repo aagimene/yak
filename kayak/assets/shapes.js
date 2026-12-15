@@ -1,0 +1,13 @@
+// Illustrative prismatic sections (not measured boats). b half-beam, d depth,
+// e bottom exponent, top 1 = round log, kg centre of gravity above keel, A submerged area (m^2).
+export const SHAPES = {
+  log:  { b: 0.20, d: 0.20, e: 1.0,  top: 1, kg: 0.32, A: 0.075 },
+  boat: { b: 0.27, d: 0.30, e: 1.0,  top: 0, kg: 0.30, A: 0.060 },
+  half: { b: 0.27, d: 0.27, e: 1.0,  top: 0, kg: 0.30, A: 0.032 },
+  tall: { b: 0.27, d: 0.27, e: 1.0,  top: 0, kg: 0.46, A: 0.032 },
+  flat: { b: 0.34, d: 0.20, e: 0.5,  top: 0, kg: 0.30, A: 0.032 },
+  vee:  { b: 0.27, d: 0.34, e: 2.0,  top: 0, kg: 0.30, A: 0.032 },
+  rec:  { b: 0.37, d: 0.30, e: 0.55, top: 0, kg: 0.28, A: 0.035 },
+  sea:  { b: 0.275, d: 0.26, e: 0.8, top: 0, kg: 0.25, A: 0.032 },
+  k1:   { b: 0.21, d: 0.19, e: 0.85, top: 0, kg: 0.21, A: 0.030 },
+};

@@ -2,16 +2,18 @@
 
 | Path | What |
 |---|---|
-| `index.html` | Home: what a kayak is, then the list of chapters. |
-| `stability/index.html` | Chapter 1: the stability story, the 2D/3D playground, further reading. |
-| `assets/site.css` | All styling. |
-| `assets/hydro.js` | Hydrostatics: float a cross-section (2D) or a hull lofted from it to a point at each end (3D); righting arm; capsize angle. |
-| `assets/draw.js` | SVG builders: floating section, righting-arm chart, 3D loft picture. |
-| `assets/story.js` | Scroll engine, the `SCENES` table (which diagram each step shows) and the example `SHAPES`. |
-| `assets/play.js` | The playground. |
+| `index.html` | Landing page: a plain outline of everything on the site. Self-contained, no scripts. |
+| `kayak/stability/index.html` | "How does a kayak work?", stability: the scroll explainer. Ends with a link to the demo. |
+| `kayak/stability/demo/index.html` | Stability: the interactive demo (2D/3D playground). |
+| `kayak/assets/site.css` | Styling for the kayak pages. |
+| `kayak/assets/hydro.js` | Hydrostatics: float a cross-section (2D) or a hull lofted from it to a point at each end (3D); righting arm; capsize angle. |
+| `kayak/assets/draw.js` | SVG builders: floating section (with weight squares and buoyancy ducks), righting-arm chart, 3D loft picture. |
+| `kayak/assets/shapes.js` | The example hull sections. |
+| `kayak/assets/story.js` | Scroll engine and the `SCENES` table (which diagram each step shows). |
+| `kayak/assets/play.js` | The demo. |
 | `TODO.md` | Feedback, pending work and what is done. |
 
-A new chapter is a new folder with its own `index.html`, added to the `<nav class="chapters">` list on every page.
+A new chapter is a new folder under `kayak/` with an explainer and a `demo/`, linked from the landing page.
 
 ## Preview
 

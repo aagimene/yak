@@ -9,7 +9,7 @@ const poly = pts => (pts.length ? 'M' + pts.map(p => n1(p[0]) + ' ' + n1(p[1])).
 const line = (a, b, attrs) => `<line x1="${n1(a[0])}" y1="${n1(a[1])}" x2="${n1(b[0])}" y2="${n1(b[1])}" ${attrs}/>`;
 
 export function arrow(a, b, color, w = 4) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, h = 14;
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, h = Math.max(14, w * 3);
   const base = [b[0] - ux * h, b[1] - uy * h];
   const head = [b, [base[0] - uy * h * 0.5, base[1] + ux * h * 0.5], [base[0] + uy * h * 0.5, base[1] - ux * h * 0.5]];
   return line(a, base, `stroke="${color}" stroke-width="${w}" stroke-linecap="round"`) + `<path d="${poly(head)}" fill="${color}"/>`;
@@ -31,6 +31,8 @@ function curl([cx, cy], dir, color) {
  * o: poly, A, kg, heel (rad), S (px/m), cx, wy (screen y of the water surface),
  *    seat (body z of the paddler's hips), color, and 0..1 opacities:
  *    paddler, legs, vec (B, G and their arrows), arm (righting arm), curl.
+ *    cells: the hull shell and the paddler as squares, each with a down arrow (weight).
+ *    ducks: the submerged area as rubber ducks, each with an up arrow (buoyancy). Both upright only.
  *    calloutAt [x, y]: where the "righting arm" caption sits (an arrow runs from it to the arm);
  *    label (bool) appends the arm's length to that caption.
  */
@@ -57,6 +59,49 @@ export function sectionSVG(o) {
   s += `<path d="${poly(fl.poly.map(X))}" fill="#fff"/>`;
   s += `<path d="${poly(fl.wet.map(X))}" fill="${color}" opacity="0.22"/>`;
   s += `<path d="${poly(fl.poly.map(X))}" fill="none" stroke="${color}" stroke-width="4" stroke-linejoin="round"/>`;
+
+  if (o.cells > 0.01 || o.ducks > 0.01) {
+    const inside = (pts, [y, z]) => {
+      let hit = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const a = pts[j], b = pts[i];
+        if ((a[1] > z) !== (b[1] > z) && y < a[0] + ((z - a[1]) * (b[0] - a[0])) / (b[1] - a[1])) hit = !hit;
+      }
+      return hit;
+    };
+    const grid = (c, y0, y1, z0, z1, keep) => {
+      const out = [];
+      for (let y = Math.ceil(y0 / c) * c; y < y1; y += c) for (let z = Math.floor(z0 / c) * c; z < z1; z += c) if (keep(y, z)) out.push([y, z]);
+      return out;
+    };
+    if (o.cells > 0.01) {
+      const c = 0.06, z = o.seat, px = c * o.S;
+      // The paddler as blocks: torso, arms, head.
+      const body = [[-0.12, 0.12, z, z + 0.48], [-0.36, 0.36, z + 0.3, z + 0.36], [-0.09, 0.09, z + 0.5, z + 0.68]];
+      const shell = (y, zz) => { const k = [[y, zz], [y + c, zz], [y, zz + c], [y + c, zz + c]].filter(q => inside(fl.poly, q)).length; return k > 0 && k < 4; };
+      const man = (y, zz) => body.some(([a, b, lo, hi]) => y + c / 2 > a && y + c / 2 < b && zz + c / 2 > lo && zz + c / 2 < hi);
+      s += `<g opacity="${o.cells.toFixed(2)}">`;
+      for (const [y, zz] of grid(c, -0.6, 0.6, -0.1, z + 0.75, (y, q) => shell(y, q) || man(y, q))) {
+        const [x0, y0] = X([y, zz + c]), mx = x0 + px / 2, my = y0 + px / 2;
+        s += `<rect x="${n1(x0 + 1.5)}" y="${n1(y0 + 1.5)}" width="${n1(px - 3)}" height="${n1(px - 3)}" rx="3" fill="#fff" stroke="${INK}" stroke-width="2"/>` +
+          `<path d="M${n1(mx)} ${n1(my - px * 0.24)}V${n1(my + px * 0.2)}m${n1(-px * 0.14)} ${n1(-px * 0.14)}l${n1(px * 0.14)} ${n1(px * 0.16)}l${n1(px * 0.14)} ${n1(-px * 0.16)}" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      s += '</g>';
+    }
+    if (o.ducks > 0.01) {
+      const c = 0.06, u = c * o.S;
+      s += `<g opacity="${o.ducks.toFixed(2)}">`;
+      for (const [y, zz] of grid(c, -0.6, 0.6, -0.1, fl.h, (y, q) => inside(fl.wet, [y + c / 2, q + c / 2]) && q + c * 0.8 < fl.h)) {
+        const [x, yy] = X([y + c / 2, zz + c / 2]);
+        s += `<ellipse cx="${n1(x + u * 0.08)}" cy="${n1(yy + u * 0.16)}" rx="${n1(u * 0.36)}" ry="${n1(u * 0.25)}" fill="#F6C945" stroke="#8a6a00" stroke-width="1.2"/>` +
+          `<circle cx="${n1(x + u * 0.24)}" cy="${n1(yy - u * 0.12)}" r="${n1(u * 0.19)}" fill="#F6C945" stroke="#8a6a00" stroke-width="1.2"/>` +
+          `<path d="M${n1(x + u * 0.41)} ${n1(yy - u * 0.14)}l${n1(u * 0.14)} ${n1(u * 0.05)}l${n1(-u * 0.14)} ${n1(u * 0.07)}Z" fill="#E8722A"/>` +
+          `<circle cx="${n1(x + u * 0.27)}" cy="${n1(yy - u * 0.16)}" r="1.4" fill="${INK}"/>` +
+          `<path d="M${n1(x - u * 0.24)} ${n1(yy - u * 0.02)}V${n1(yy - u * 0.42)}m${n1(-u * 0.11)} ${n1(u * 0.12)}l${n1(u * 0.11)} ${n1(-u * 0.13)}l${n1(u * 0.11)} ${n1(u * 0.13)}" fill="none" stroke="${RESTORE}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      s += '</g>';
+    }
+  }
 
   const B = X(fl.B), G = X(fl.G), tone = fl.gz >= -1e-6 ? RESTORE : CAPSIZE;
   if (o.arm > 0.01) {

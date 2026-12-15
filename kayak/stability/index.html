@@ -3,23 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!--
-  Each <section class="step" data-scene="..."> is one scroll step. data-scene
-  picks the diagram (see SCENES in assets/story.js). Reorder, split or delete
-  steps freely.
--->
-<title>A floating shape. That doesn’t capsize.</title>
-<meta property="og:title" content="A floating shape. That doesn’t capsize.">
+<title>A floating shape, that doesn’t capsize</title>
+<meta property="og:title" content="A floating shape, that doesn’t capsize">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#fbfaf7">
 <link rel="stylesheet" href="../assets/site.css">
 <script type="module" src="../assets/story.js"></script>
-<script type="module" src="../assets/play.js"></script>
 </head>
 <body>
 
+<!--
+  Each <section class="step" data-scene="..."> is one scroll step. data-scene
+  picks the diagram (see SCENES in ../assets/story.js). Reorder, split or delete
+  steps freely.
+-->
 <header class="top">
-  <a href="../">← How does a kayak work?</a>
+  <a href="../../">← How does a kayak work?</a>
   <div class="progress" aria-hidden="true"><i></i></div>
 </header>
 
@@ -30,17 +29,11 @@
 
     <div class="gfx" aria-hidden="true">
       <svg id="hull" viewBox="0 0 800 640" preserveAspectRatio="xMidYMid meet">
+        <g id="v-wire" class="view"></g>
         <g id="v-log" class="view">
           <rect class="water" x="-2000" y="350" width="4800" height="2000"/>
           <path class="ink fill" d="M190 290 H610 A16 46 0 0 1 610 382 H190 A16 46 0 0 1 190 290 Z"/>
           <ellipse class="ink fill" cx="610" cy="336" rx="16" ry="46"/>
-          <g class="ink round">
-            <path d="M385 290 V205"/>
-            <path d="M385 288 L450 276 L500 290"/>
-            <path d="M385 222 L430 252"/>
-            <path d="M340 190 L520 300" class="thin"/>
-          </g>
-          <circle class="ink fill" cx="385" cy="180" r="24"/>
           <rect class="water over" x="-2000" y="350" width="4800" height="2000"/>
           <line class="waterline" x1="-2000" x2="2800" y1="350" y2="350"/>
         </g>
@@ -50,27 +43,43 @@
     </div>
 
     <section class="step big" data-scene="title">
-      <h1>A floating shape.<br>That doesn’t capsize.</h1>
+      <h1>A floating shape, that doesn’t capsize</h1>
+    </section>
+
+    <section class="step" data-scene="ask">
+      <p>What is the most minimal definition of a kayak?</p>
+    </section>
+
+    <section class="step" data-scene="solid">
+      <p>A kayak is a 3-dimensional, mostly static, shape</p>
+    </section>
+
+    <section class="step" data-scene="float">
+      <p>...and it has to float</p>
     </section>
 
     <section class="step" data-scene="log">
-      <p>Let’s start with a simple floating cylinder: a log.</p>
+      <p>So is a log a kayak?</p>
     </section>
 
     <section class="step" data-scene="rolls">
-      <p>A log rolls. Try to paddle one. You’ll quickly fall.</p>
+      <p>Probably, but if you try to paddle one, you’ll quickly fall</p>
     </section>
 
     <section class="step" data-scene="why">
-      <p>Why though? And how could we make it not roll?</p>
+      <p>Why though?</p>
     </section>
 
-    <section class="step" data-scene="flatter">
-      <p>Flatter?</p>
+    <section class="step" data-scene="forces">
+      <p>When sitting still, there are two forces at play: gravity and buoyancy</p>
     </section>
 
-    <section class="step" data-scene="deeper">
-      <p>Deeper?</p>
+    <section class="step" data-scene="gravity">
+      <p>Gravity is the weight of the kayak and the paddler</p>
+    </section>
+
+    <section class="step" data-scene="buoyancy">
+      <p>Buoyancy is all the floaty bits that are submerged, pushing upwards</p>
     </section>
 
     <section class="step" data-scene="tip">
@@ -121,52 +130,10 @@
 </article>
 
 <div class="after">
-
-<section class="play" id="play">
-  <h2>Play with this 2D version, see what kinds of shapes and stability profiles you can create.</h2>
-
-  <div class="bench">
-    <svg id="play-hull" viewBox="0 0 800 480" preserveAspectRatio="xMidYMid meet">
-      <g class="dyn" aria-hidden="true"></g>
-      <g class="handles"></g>
-    </svg>
-    <svg id="play-3d" viewBox="0 0 520 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-    <svg id="play-chart" viewBox="0 0 520 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-    <div class="controls">
-      <div class="mode">
-        <button type="button" data-mode="2d" aria-pressed="true">2D</button>
-        <button type="button" data-mode="3d" aria-pressed="false">3D</button>
-      </div>
-      <label class="tilt"><span>tilt</span><input id="tilt" type="range" min="0" max="180" step="1" value="0"></label>
-      <div class="shapes">
-        <button type="button" data-shape="rec" style="--c:#7B3FA0">recreational kayak</button>
-        <button type="button" data-shape="sea" style="--c:#B8860B">sea kayak</button>
-        <button type="button" data-shape="k1" style="--c:#00875F">K1</button>
-      </div>
-    </div>
-  </div>
-
-  <ol class="tries">
-    <li>Try to maximize the amount you can tilt before capsizing.</li>
-    <li>Try to minimize it without being completely unstable.</li>
-    <li>Make a profile that changes gradually, or has erratic changes.</li>
-  </ol>
-</section>
-
-<section class="next">
-  <a class="card" href="https://man.fas.org/dod-101/navy/docs/swos/dca/stg4-01.html" rel="noopener">
-    <span>navy write up</span><small>man.fas.org</small><b aria-hidden="true">→</b>
-  </a>
-</section>
-
-<nav class="chapters">
-  <a class="home" href="../">← How does a kayak work?</a>
-  <ol>
-    <li><a href="../stability/" aria-current="page"><span class="n">1</span><span>A floating shape. That doesn’t capsize.</span><b aria-hidden="true">→</b></a></li>
-    <li><span class="soon"><span class="n">2</span><span>How to make it fast</span></span></li>
-  </ol>
-</nav>
-
+  <nav class="onward">
+    <a class="card" href="demo/"><span>interactive demo</span><b aria-hidden="true">→</b></a>
+    <a class="home" href="../../">← How does a kayak work?</a>
+  </nav>
 </div>
 
 </main>

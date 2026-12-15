@@ -2,20 +2,9 @@
 // One scroll gesture = one step (CSS scroll snap), and a step's changes play
 // one after another rather than all at once.
 import { section, gzCurve, capsizeAngle } from './hydro.js';
-import { sectionSVG, chartSVG, INK, HULLS } from './draw.js';
+import { sectionSVG, chartSVG, arrow, INK, HULLS, RESTORE } from './draw.js';
+import { SHAPES } from './shapes.js';
 
-// Illustrative prismatic sections (not measured boats). b half-beam, d depth,
-// e bottom exponent, top 1 = round log, kg centre of gravity above keel, A submerged area (m^2).
-export const SHAPES = {
-  log:  { b: 0.20, d: 0.20, e: 1.0,  top: 1, kg: 0.32, A: 0.075 },
-  half: { b: 0.27, d: 0.27, e: 1.0,  top: 0, kg: 0.30, A: 0.032 },
-  tall: { b: 0.27, d: 0.27, e: 1.0,  top: 0, kg: 0.46, A: 0.032 },
-  flat: { b: 0.34, d: 0.20, e: 0.5,  top: 0, kg: 0.30, A: 0.032 },
-  vee:  { b: 0.27, d: 0.34, e: 2.0,  top: 0, kg: 0.30, A: 0.032 },
-  rec:  { b: 0.37, d: 0.30, e: 0.55, top: 0, kg: 0.28, A: 0.035 },
-  sea:  { b: 0.275, d: 0.26, e: 0.8, top: 0, kg: 0.25, A: 0.032 },
-  k1:   { b: 0.21, d: 0.19, e: 0.85, top: 0, kg: 0.21, A: 0.030 },
-};
 const XMAX = 90, RAD = Math.PI / 180;
 const curveOf = (() => { const m = {}; return k => (m[k] ??= gzCurve(section(SHAPES[k]), SHAPES[k].A, SHAPES[k].kg, XMAX)); })();
 const hullCurve = k => ({ pts: curveOf(k), color: HULLS[k] });
@@ -23,16 +12,15 @@ const hullCurve = k => ({ pts: curveOf(k), color: HULLS[k] });
 // view: which drawing is on stage. Everything else only applies to view 'section'.
 const SCENES = {
   title:    { view: 'none' },
-  shape:    { view: 'plan' },
-  float:    { view: 'profile' },
+  ask:      { view: 'none' },
   solid:    { view: 'wire' },
-  life:     { view: 'none', dark: true },
-  best:     { view: 'section', cycle: ['half', 'flat', 'vee'] },
+  float:    { view: 'wire', wet: true },
   log:      { view: 'log' },
   rolls:    { view: 'section', shape: 'log', paddler: 1, legs: 1, anim: 'capsize' },
-  why:      { view: 'section', shape: 'half', paddler: 1, anim: 'wobble' },
-  flatter:  { view: 'section', shape: 'flat', paddler: 1 },
-  deeper:   { view: 'section', shape: 'vee', paddler: 1 },
+  why:      { view: 'section', shape: 'log', paddler: 1, legs: 1, anim: 'wobble' },
+  forces:   { view: 'section', shape: 'boat', S: 540, paddler: 1, forces: 1 },
+  gravity:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 1 },
+  buoyancy: { view: 'section', shape: 'boat', S: 760, paddler: 0.15, cells: 0.3, ducks: 1 },
   tip:      { view: 'section', shape: 'flat', paddler: 1, heel: 18 },
   vectors:  { view: 'section', shape: 'flat', paddler: 0.25, heel: 18, vec: 1 },
   arm:      { view: 'section', shape: 'flat', paddler: 0.25, heel: 18, vec: 1, arm: 1, label: true },
@@ -64,14 +52,14 @@ for (const s of steps) {
 if (hullSvg.querySelector('#v-wire')) drawWire(hullSvg.querySelector('#v-wire'));
 
 // Numeric state of the section diagram, and the order its parts change in.
-const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'heel', 'paddler', 'legs', 'vec', 'arm', 'curl'];
-const OVERLAYS = ['vec', 'arm', 'curl'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A'];
-const target = scene => ({ heel: 0, paddler: 0, legs: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
+const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'cells', 'ducks', 'vec', 'arm', 'curl'];
+const OVERLAYS = ['forces', 'cells', 'ducks', 'vec', 'arm', 'curl'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S'];
+const target = scene => ({ heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
 const pick = s => Object.fromEntries(NUM.filter(k => typeof s[k] === 'number').map(k => [k, s[k]]));
 const layoutOf = s => `${s.view}|${s.chart ? 1 : 0}`;
 const ease = u => u * u * (3 - 2 * u);
 
-let active = -1, scene = SCENES.title, cur = target(SCENES.best), tgt = { ...cur };
+let active = -1, scene = SCENES.title, cur = target(SCENES.why), tgt = { ...cur };
 let queue = [];          // stages still to play: [{ keys, ms }]
 let stageRun = null;     // the stage playing now: { keys, ms, t0, from }
 let animT0 = null;       // when the scene's own animation (capsize, sweep ...) started; null = not yet
@@ -99,6 +87,7 @@ function setActive(i) {
   animT0 = null; growT0 = null; cycleI = 0;
   stage.classList.toggle('dark', !!scene.dark);
   stage.classList.toggle('centered', scene.view === 'none');
+  stage.classList.toggle('wet', !!scene.wet);
 
   const apply = () => {
     stage.dataset.view = scene.view;
@@ -197,11 +186,18 @@ function render() {
   if (scene.view === 'section') {
     const seat = cur.d + cur.top * cur.d - 0.04 * (1 - cur.top);
     const out = sectionSVG({
-      poly: section(cur), A: cur.A, kg: cur.kg, heel: cur.heel * RAD, S: 400, cx: W / 2, wy: WY, seat,
+      poly: section(cur), A: cur.A, kg: cur.kg, heel: cur.heel * RAD, S: cur.S, cx: W / 2, wy: WY, seat,
+      cells: cur.cells, ducks: cur.ducks,
       color: scene.hull ? HULLS[scene.hull] : INK, paddler: cur.paddler, legs: cur.legs,
       vec: cur.vec, arm: cur.arm, curl: cur.curl, curlAt: [700, 90], calloutAt: [150, 150], label: scene.label,
     });
-    secG.innerHTML = water() + out.svg;
+    let extra = '';
+    if (cur.forces > 0.01) {                              // the two forces, drawn apart so they don't overlap
+      const chest = out.body([0.3, seat + 0.62]), deck = out.body([0.3, seat + 0.02]), keel = out.body([0, 0]);
+      extra = `<g opacity="${cur.forces.toFixed(2)}">` + arrow(chest, deck, INK, 12) +
+        arrow([keel[0], keel[1] + 190], [keel[0], keel[1] + 16], RESTORE, 12) + '</g>';
+    }
+    secG.innerHTML = water() + out.svg + extra;
   } else if (scene.view === 'multi') {
     secG.innerHTML = water() + ['rec', 'sea', 'k1'].map((k, i) => sectionSVG({
       poly: section(SHAPES[k]), A: SHAPES[k].A, kg: SHAPES[k].kg, heel: 0, S: 320, cx: 140 + i * 260, wy: WY,
@@ -233,7 +229,7 @@ function drawWire(g) {
   const d = pts => 'M' + pts.map(p => proj(p).map(v => v.toFixed(1)).join(' ')).join('L');
   const xs = Array.from({ length: 61 }, (_, i) => -1 + i / 30), ts = Array.from({ length: 25 }, (_, i) => (Math.PI * i) / 24);
   const zw = -0.07, c = 1.3, w = 0.55;
-  let s = `<path d="${d([[-c, -w, zw], [c, -w, zw], [c, w, zw], [-c, w, zw]])}Z" class="water"/>`;
+  let s = `<path d="${d([[-c, -w, zw], [c, -w, zw], [c, w, zw], [-c, w, zw]])}Z" class="water wire-water"/>`;
   for (let i = 1; i < 14; i++) s += `<path d="${d(ts.map(t => pt(-1 + i / 7, t)))}" class="wire thin"/>`;
   for (const t of [Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4]) s += `<path d="${d(xs.map(x => pt(x, t)))}" class="wire thin"/>`;
   for (const t of [0, Math.PI]) s += `<path d="${d(xs.map(x => pt(x, t)))}" class="wire"/>`;

@@ -1,7 +1,7 @@
 // Playground: drag the section's points and G, tilt it, watch the righting-arm curve.
 import { float, gzCurve, capsizeAngle, loftMeanArea, floatLoft, gzCurveLoft } from './hydro.js';
 import { sectionSVG, chartSVG, loftSVG, arrow, INK, HULLS } from './draw.js';
-import { SHAPES } from './story.js';
+import { SHAPES } from './shapes.js';
 
 const el = document.querySelector('.play');
 const svg = el.querySelector('#play-hull'), dyn = svg.querySelector('.dyn'), handlesG = svg.querySelector('.handles');

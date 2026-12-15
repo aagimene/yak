@@ -104,6 +104,8 @@ a { color: inherit; }
 
 /* ---- diagram vocabulary ----------------------------------------------- */
 .view { opacity: 0; }
+.wire-water { opacity: 0; transition: opacity 0.7s; }
+.wet .wire-water { opacity: 1; }
 [data-view="plan"] #v-plan, [data-view="profile"] #v-profile, [data-view="wire"] #v-wire,
 [data-view="log"] #v-log, [data-view="section"] #v-section, [data-view="multi"] #v-section { opacity: 1; }
 .ink { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
@@ -128,6 +130,7 @@ svg text { font-family: var(--sans); }
 .axis { font-size: 18px; fill: var(--ink); }
 
 /* ---- playground ------------------------------------------------------- */
+.play:first-child { border-top: 0; padding-top: 4.5rem; }
 .play, .next { max-width: 70rem; margin: 0 auto; padding: clamp(3rem, 9vw, 6rem) 1.25rem; border-top: 1px solid var(--rule); }
 .play h2, .next h2 { max-width: 44rem; margin: 0 auto; text-align: center; text-wrap: balance; font: clamp(1.5rem, 3.6vw, 2.35rem)/1.22 var(--serif); }
 .bench {
@@ -183,27 +186,10 @@ svg text { font-family: var(--sans); }
 .tries { max-width: 44rem; margin: 2.5rem auto 0; padding-left: 1.4rem; font: 1.3rem/1.35 var(--serif); }
 .tries li + li { margin-top: 0.8rem; }
 
-/* ---- chapter list ------------------------------------------------------ */
-.chapters { max-width: 44rem; margin: 0 auto; padding: clamp(3rem, 12vh, 7rem) 1.25rem; }
-.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
-.chapters a, .chapters .soon {
-  display: grid;
-  grid-template-columns: 3rem 1fr auto;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.3rem 1.4rem;
-  background: #fff;
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  text-decoration: none;
-  font: clamp(1.3rem, 3.4vw, 1.9rem)/1.2 var(--serif);
-}
-.chapters a.home { display: inline-block; margin-bottom: 1.2rem; padding: 0.4rem 0; background: none; border: 0; font: 600 1rem var(--sans); }
-.chapters a:hover { border-color: var(--ink); }
-.chapters a[aria-current] { border-color: var(--ink); }
-.chapters .soon { background: none; border-style: dashed; color: var(--soft); opacity: 0.75; }
-.chapters .n { font: 700 2.4rem/1 var(--sans); }
-.chapters b { font: 600 1.6rem/1 var(--sans); }
+/* ---- onward links ------------------------------------------------------ */
+.onward { display: grid; justify-items: center; gap: 1.5rem; padding: clamp(4rem, 30vh, 16rem) 1.25rem; }
+.onward .card { font-size: clamp(1.4rem, 4vw, 2rem); padding: 1.3rem 1.8rem; }
+.onward .home { font: 600 1rem var(--sans); text-decoration: none; }
 
 /* ---- further reading -------------------------------------------------- */
 .next { text-align: center; }
