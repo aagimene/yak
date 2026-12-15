@@ -8,7 +8,7 @@ const n1 = v => v.toFixed(1);
 const poly = pts => (pts.length ? 'M' + pts.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L') + 'Z' : '');
 const line = (a, b, attrs) => `<line x1="${n1(a[0])}" y1="${n1(a[1])}" x2="${n1(b[0])}" y2="${n1(b[1])}" ${attrs}/>`;
 
-function arrow(a, b, color, w = 4) {
+export function arrow(a, b, color, w = 4) {
   const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, h = 14;
   const base = [b[0] - ux * h, b[1] - uy * h];
   const head = [b, [base[0] - uy * h * 0.5, base[1] + ux * h * 0.5], [base[0] + uy * h * 0.5, base[1] - ux * h * 0.5]];
@@ -30,7 +30,9 @@ function curl([cx, cy], dir, color) {
  * One floating cross-section.
  * o: poly, A, kg, heel (rad), S (px/m), cx, wy (screen y of the water surface),
  *    seat (body z of the paddler's hips), color, and 0..1 opacities:
- *    paddler, legs, vec (B, G and their arrows), arm (righting arm), curl; label (bool).
+ *    paddler, legs, vec (B, G and their arrows), arm (righting arm), curl.
+ *    calloutAt [x, y]: where the "righting arm" caption sits (an arrow runs from it to the arm);
+ *    label (bool) appends the arm's length to that caption.
  */
 export function sectionSVG(o) {
   const fl = float(o.poly, o.A, o.kg, o.heel);
@@ -56,12 +58,17 @@ export function sectionSVG(o) {
   s += `<path d="${poly(fl.wet.map(X))}" fill="${color}" opacity="0.22"/>`;
   s += `<path d="${poly(fl.poly.map(X))}" fill="none" stroke="${color}" stroke-width="4" stroke-linejoin="round"/>`;
 
-  const B = X(fl.B), G = X(fl.G), tone = fl.gz >= 0 ? RESTORE : CAPSIZE;
+  const B = X(fl.B), G = X(fl.G), tone = fl.gz >= -1e-6 ? RESTORE : CAPSIZE;
   if (o.arm > 0.01) {
     const foot = [B[0], G[1]];
     s += `<g opacity="${o.arm.toFixed(2)}">` + line(B, foot, `stroke="${tone}" stroke-width="2" stroke-dasharray="5 5"`) +
       line(G, foot, `stroke="${tone}" stroke-width="9" stroke-linecap="round"`);
-    if (o.label) s += `<text x="${n1((G[0] + foot[0]) / 2)}" y="${n1(G[1] - 16)}" text-anchor="middle" class="num" fill="${tone}">${(fl.gz * 100).toFixed(1)} cm</text>`;
+    if (o.calloutAt && Math.abs(fl.gz) > 5e-4) {
+      const [tx, ty] = o.calloutAt, mid = [(G[0] + foot[0]) / 2, G[1]];
+      const from = [tx, ty + 14], dx = mid[0] - from[0], dy = mid[1] - from[1], len = Math.hypot(dx, dy) || 1;
+      const tip = [mid[0] - (dx / len) * 12, mid[1] - (dy / len) * 12];
+      s += `<text x="${n1(tx)}" y="${n1(ty)}" text-anchor="middle" class="call" fill="${tone}">righting arm${o.label ? ` ${(Math.abs(fl.gz) * 100).toFixed(1)} cm` : ''}</text>` + arrow(from, tip, tone, 2.5);
+    }
     s += '</g>';
   }
   if (o.vec > 0.01) {
@@ -76,43 +83,73 @@ export function sectionSVG(o) {
   return { svg: s, fl, X, body, inv };
 }
 
+/** Split a curve into runs of one sign, cutting exactly at the zero crossings. */
+function runs(pts) {
+  const out = [];
+  let run = null;
+  const start = (p, pos) => { run = { pos, pts: [p] }; out.push(run); };
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], pos = p.gz >= 0;
+    if (!run) start(p, pos);
+    else if (pos === run.pos) run.pts.push(p);
+    else {
+      const a = pts[i - 1], z = { deg: a.deg + ((p.deg - a.deg) * a.gz) / (a.gz - p.gz), gz: 0 };
+      run.pts.push(z);
+      start(z, pos);
+      run.pts.push(p);
+    }
+  }
+  return out;
+}
+
 /**
- * Righting-arm chart, viewBox 0 0 520 400.
- * o: curves [{pts:[{deg,gz}], color, width}], xmax, heel (deg|null, marker on the last curve),
- *    reveal (deg|null: draw curves only up to here), capsize (deg|null).
+ * Righting-arm chart, viewBox 0 0 520 H.
+ * o: curves [{pts:[{deg,gz}], color, width, signed}], xmax, H (default 400),
+ *    heel (deg|null, marker on the last curve), reveal (deg|null: draw the last curve only up to here),
+ *    capsize (deg|null). A signed curve is drawn in the restoring colour where the arm is
+ *    positive and the capsizing colour where it is negative, matching the arm in the hull diagram.
  */
 export function chartSVG(o) {
-  const L = 62, R = 500, T = 24, Bm = 348, xmax = o.xmax ?? 90;
+  const H = o.H ?? 400, L = 62, R = 500, T = 24, Bm = H - 52, xmax = o.xmax ?? 90;
   let top = 0.01;
   for (const c of o.curves) for (const p of c.pts) if (p.deg <= xmax) top = Math.max(top, p.gz);
   top *= 1.18;
   const bot = -0.45 * top;
   const x = deg => L + ((R - L) * deg) / xmax, y = gz => Bm - ((Bm - T) * (gz - bot)) / (top - bot);
-  let s = `<rect x="${L}" y="${n1(y(0))}" width="${R - L}" height="${n1(Bm - y(0))}" fill="${CAPSIZE}" opacity="0.08"/>`;
+  let s = '';
   const stepCm = [0.5, 1, 2, 5, 10, 20].find(v => (top * 100) / v <= 5) ?? 50;
   for (let cm = 0; cm <= top * 100; cm += stepCm) {
     s += `<line x1="${L}" x2="${R}" y1="${n1(y(cm / 100))}" y2="${n1(y(cm / 100))}" stroke="#d9d6cf" stroke-width="1"/>` +
       `<text x="${L - 10}" y="${n1(y(cm / 100) + 5)}" text-anchor="end" class="tick">${cm}</text>`;
   }
   for (let deg = 0; deg <= xmax; deg += xmax > 90 ? 45 : 30) s += `<text x="${n1(x(deg))}" y="${Bm + 24}" text-anchor="middle" class="tick">${deg}°</text>`;
-  s += `<line x1="${L}" x2="${R}" y1="${n1(y(0))}" y2="${n1(y(0))}" stroke="${INK}" stroke-width="2"/>` +
-    `<line x1="${L}" x2="${L}" y1="${T}" y2="${Bm}" stroke="${INK}" stroke-width="2"/>`;
   s += `<text x="${L - 46}" y="${(T + Bm) / 2}" text-anchor="middle" class="axis" transform="rotate(-90 ${L - 46} ${(T + Bm) / 2})">righting arm (cm)</text>` +
     `<text x="${(L + R) / 2}" y="${Bm + 46}" text-anchor="middle" class="axis">tilt</text>`;
-  s += `<clipPath id="plot"><rect x="${L}" y="${T - 6}" width="${R - L + 4}" height="${Bm - T + 6}"/></clipPath><g clip-path="url(#plot)">`;
-  for (const c of o.curves) {
-    const pts = c.pts.filter(p => p.deg <= (o.reveal ?? xmax) && p.deg <= xmax);
-    if (pts.length > 1) s += `<path d="M${pts.map(p => n1(x(p.deg)) + ' ' + n1(y(p.gz))).join('L')}" fill="none" stroke="${c.color}" stroke-width="${c.width ?? 4}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  }
+  const id = `plot${H}`, path = pts => 'M' + pts.map(p => n1(x(p.deg)) + ' ' + n1(y(p.gz))).join('L');
+  s += `<clipPath id="${id}"><rect x="${L}" y="${T - 6}" width="${R - L + 4}" height="${Bm - T + 6}"/></clipPath><g clip-path="url(#${id})">`;
+  o.curves.forEach((c, ci) => {
+    const lim = ci === o.curves.length - 1 && o.reveal != null ? o.reveal : xmax;
+    const pts = c.pts.filter(p => p.deg <= lim && p.deg <= xmax);
+    if (pts.length < 2) return;
+    const st = `fill="none" stroke-width="${c.width ?? 4}" stroke-linejoin="round" stroke-linecap="round"`;
+    if (!c.signed) { s += `<path d="${path(pts)}" stroke="${c.color}" ${st}/>`; return; }
+    for (const r of runs(pts)) {
+      const col = r.pos ? RESTORE : CAPSIZE, a = r.pts[0], b = r.pts[r.pts.length - 1];
+      s += `<path d="${path(r.pts)}L${n1(x(b.deg))} ${n1(y(0))}L${n1(x(a.deg))} ${n1(y(0))}Z" fill="${col}" opacity="0.16"/><path d="${path(r.pts)}" stroke="${col}" ${st}/>`;
+    }
+  });
   s += '</g>';
+  s += `<line x1="${L}" x2="${R}" y1="${n1(y(0))}" y2="${n1(y(0))}" stroke="${INK}" stroke-width="2"/>` +
+    `<line x1="${L}" x2="${L}" y1="${T}" y2="${Bm}" stroke="${INK}" stroke-width="2"/>`;
   if (o.capsize != null && o.capsize > 0 && o.capsize <= xmax) {
     s += `<line x1="${n1(x(o.capsize))}" x2="${n1(x(o.capsize))}" y1="${T}" y2="${Bm}" stroke="${CAPSIZE}" stroke-width="2" stroke-dasharray="6 5"/>` +
-      `<text x="${n1(x(o.capsize) + (o.capsize > xmax - 14 ? -8 : 8))}" y="${T + 16}" text-anchor="${o.capsize > xmax - 14 ? 'end' : 'start'}" class="num" fill="${CAPSIZE}">${Math.round(o.capsize)}°</text>`;
+      `<text x="${n1(x(o.capsize) + (o.capsize > xmax * 0.84 ? -8 : 8))}" y="${T + 16}" text-anchor="${o.capsize > xmax * 0.84 ? 'end' : 'start'}" class="num" fill="${CAPSIZE}">${Math.round(o.capsize)}°</text>`;
   }
   if (o.heel != null && o.curves.length) {
-    const c = o.curves[o.curves.length - 1], h = Math.min(o.heel, xmax), i = Math.min(c.pts.length - 2, Math.floor(h / (c.pts[1].deg - c.pts[0].deg)));
+    const c = o.curves[o.curves.length - 1], h = Math.max(0, Math.min(o.heel, xmax)), i = Math.min(c.pts.length - 2, Math.floor(h / (c.pts[1].deg - c.pts[0].deg)));
     const a = c.pts[i], b = c.pts[i + 1], gz = a.gz + ((b.gz - a.gz) * (h - a.deg)) / (b.deg - a.deg);
-    s += `<circle cx="${n1(x(h))}" cy="${n1(Math.min(Bm, y(gz)))}" r="9" fill="#fff" stroke="${c.color}" stroke-width="4"/>`;
+    const col = c.signed ? (gz >= 0 ? RESTORE : CAPSIZE) : c.color;
+    s += `<circle cx="${n1(x(h))}" cy="${n1(Math.min(Bm, y(gz)))}" r="9" fill="#fff" stroke="${col}" stroke-width="4"/>`;
   }
   return s;
 }

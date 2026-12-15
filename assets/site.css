@@ -28,9 +28,18 @@ a { color: inherit; }
 .step h1 { font: 700 clamp(2.6rem, 9vw, 5.5rem)/1.02 var(--serif); letter-spacing: -0.02em; }
 .hint { display: none; }
 
+.js { scroll-snap-type: y mandatory; }
+.snap { height: 100vh; height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
+.after { scroll-snap-align: start; }
+/* Stage and snap stops share one grid cell, so the pinned stage is confined to the story. */
+.js .scrolly { display: grid; }
+.snaps { grid-area: 1 / 1; }
 .js .stage {
+  grid-area: 1 / 1;
+  align-self: start;
   position: sticky;
   top: 0;
+  z-index: 1;
   height: 100vh;
   height: 100svh;
   overflow: hidden;
@@ -51,8 +60,9 @@ a { color: inherit; }
   gap: 2vw;
   min-height: 0;
   padding: 3.2rem 1rem 0;
-  transition: opacity 0.4s;
+  transition: opacity 0.26s;
 }
+.stage.swap .gfx { opacity: 0; }
 .stage[data-view="none"] .gfx { opacity: 0; }
 .gfx svg { display: block; min-width: 0; min-height: 0; height: 100%; flex: 1 1 0; overflow: visible; }
 .with-chart #hull { overflow: hidden; }
@@ -80,10 +90,10 @@ a { color: inherit; }
   opacity: 0;
   visibility: hidden;
   transform: translateY(14px);
-  transition: opacity 0.35s, transform 0.35s, visibility 0s 0.35s;
+  transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s;
 }
 .js .step.long { font-size: clamp(1.25rem, 3vw, 1.95rem); }
-.js .step.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0.12s, 0.12s, 0s; }
+.js .step.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0.4s, 0.4s, 0s; }
 .js .stage.centered .step { grid-row: 1 / -1; align-self: center; min-height: 0; }
 .js .step > * { position: relative; }
 .js .step.big { font-size: clamp(2.2rem, 7vw, 4.6rem); line-height: 1.05; letter-spacing: -0.015em; }
@@ -91,7 +101,7 @@ a { color: inherit; }
 @keyframes nudge { 50% { transform: translateY(10px); } }
 
 /* ---- diagram vocabulary ----------------------------------------------- */
-.view { opacity: 0; transition: opacity 0.45s; }
+.view { opacity: 0; }
 [data-view="plan"] #v-plan, [data-view="profile"] #v-profile, [data-view="wire"] #v-wire,
 [data-view="log"] #v-log, [data-view="section"] #v-section, [data-view="multi"] #v-section { opacity: 1; }
 .ink { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
@@ -111,22 +121,44 @@ a { color: inherit; }
 svg text { font-family: var(--sans); }
 .sym { font-size: 28px; font-weight: 700; }
 .num { font-size: 26px; font-weight: 700; }
+.call { font-size: 30px; font-weight: 600; }
 .tick { font-size: 17px; fill: var(--soft); }
 .axis { font-size: 18px; fill: var(--ink); }
 
 /* ---- playground ------------------------------------------------------- */
 .play, .next { max-width: 70rem; margin: 0 auto; padding: clamp(3rem, 9vw, 6rem) 1.25rem; border-top: 1px solid var(--rule); }
 .play h2, .next h2 { max-width: 44rem; margin: 0 auto; text-align: center; text-wrap: balance; font: clamp(1.5rem, 3.6vw, 2.35rem)/1.22 var(--serif); }
-.bench { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem; margin-top: 2.5rem; align-items: start; }
-.panel { background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 0.75rem; }
-.panel svg { display: block; width: 100%; height: auto; }
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 2rem;
+  padding: 0.75rem;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+}
+.bench svg { display: block; width: 100%; height: auto; }
 #play-hull { touch-action: none; border-radius: 8px; }
+.controls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.5rem; }
+/* On a phone the shape and its stability curve stack and both stay on screen. */
+@media (max-width: 720px) {
+  .play { padding-top: 1.5rem; }
+  .bench { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; margin-top: 1rem; padding: 0.5rem; }
+  .bench svg { max-height: 34vh; max-height: 34svh; }
+}
 .handle { fill: #fff; stroke: var(--ink); stroke-width: 4; cursor: grab; }
 .handle.g { fill: var(--ink); stroke: #fff; cursor: ns-resize; }
 .handle:focus-visible { outline: none; stroke: #0072B2; stroke-width: 7; }
-.tilt { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 0.5rem 0.2rem; font-weight: 600; }
+.tip .pulse { fill: none; stroke: #0072B2; stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: pulse 1.5s ease-out infinite; }
+@keyframes pulse { from { transform: scale(1); opacity: 1; } to { transform: scale(3); opacity: 0; } }
+.play:not(.used) .handle:not(.g) { animation: wiggle 1.5s ease-in-out infinite; }
+@keyframes wiggle { 0%, 60%, 100% { transform: none; } 75% { transform: translate(5px, -3px); } 90% { transform: translate(-3px, 2px); } }
+.used .tip { display: none; }
+.tilt { flex: 1 1 14rem; display: flex; align-items: center; gap: 0.9rem; padding: 0 0.5rem; font-weight: 600; }
 .tilt input { flex: 1; height: 2.75rem; accent-color: var(--ink); }
-.shapes { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem; }
+.shapes { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.25rem 0.5rem; }
 .shapes button {
   min-height: 2.75rem;
   padding: 0.35rem 1rem;
@@ -138,8 +170,6 @@ svg text { font-family: var(--sans); }
   cursor: pointer;
 }
 .shapes button[aria-pressed="true"] { background: var(--c); color: #fff; }
-.capsize { display: flex; align-items: baseline; justify-content: center; gap: 0.75rem; padding: 0.25rem 0 0.75rem; color: #D55E00; }
-.capsize output { font: 700 clamp(2.6rem, 8vw, 4rem)/1 var(--sans); font-variant-numeric: tabular-nums; }
 .tries { max-width: 44rem; margin: 2.5rem auto 0; padding-left: 1.4rem; font: 1.3rem/1.35 var(--serif); }
 .tries li + li { margin-top: 0.8rem; }
 

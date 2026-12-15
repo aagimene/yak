@@ -153,25 +153,24 @@
   </div>
 </article>
 
+<div class="after">
+
 <section class="play" id="play">
   <h2>Play with this 2d version, see what kinds of shapes and stability profiles you can create.</h2>
 
   <div class="bench">
-    <div class="panel">
-      <svg id="play-hull" viewBox="0 0 800 640" preserveAspectRatio="xMidYMid meet">
-        <g class="dyn" aria-hidden="true"></g>
-        <g class="handles"></g>
-      </svg>
+    <svg id="play-hull" viewBox="0 0 800 480" preserveAspectRatio="xMidYMid meet">
+      <g class="dyn" aria-hidden="true"></g>
+      <g class="handles"></g>
+    </svg>
+    <svg id="play-chart" viewBox="0 0 520 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+    <div class="controls">
       <label class="tilt"><span>tilt</span><input id="tilt" type="range" min="0" max="180" step="1" value="0"></label>
       <div class="shapes">
         <button type="button" data-shape="rec" style="--c:#7B3FA0">recreational kayak</button>
         <button type="button" data-shape="sea" style="--c:#B8860B">sea kayak</button>
         <button type="button" data-shape="k1" style="--c:#00875F">K1</button>
       </div>
-    </div>
-    <div class="panel">
-      <svg id="play-chart" viewBox="0 0 520 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-      <p class="capsize"><output for="tilt" aria-live="polite"></output></p>
     </div>
   </div>
 
@@ -187,6 +186,8 @@
     <span>navy write up</span><small>man.fas.org</small><b aria-hidden="true">→</b>
   </a>
 </section>
+
+</div>
 
 </main>
 
