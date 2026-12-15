@@ -35,7 +35,7 @@ function curl([cx, cy], dir, color) {
  *    label (bool) appends the arm's length to that caption.
  */
 export function sectionSVG(o) {
-  const fl = float(o.poly, o.A, o.kg, o.heel);
+  const fl = o.solve ? o.solve(o.heel) : float(o.poly, o.A, o.kg, o.heel);     // solve: another floating model (the 3-D loft)
   const X = ([y, z]) => [o.cx + o.S * y, o.wy - o.S * (z - fl.h)];
   const body = q => X(rotate(q, o.heel));
   const inv = ([sx, sy]) => rotate([(sx - o.cx) / o.S, (o.wy - sy) / o.S + fl.h], -o.heel);
@@ -152,4 +152,42 @@ export function chartSVG(o) {
     s += `<circle cx="${n1(x(h))}" cy="${n1(Math.min(Bm, y(gz)))}" r="9" fill="#fff" stroke="${col}" stroke-width="4"/>`;
   }
   return s;
+}
+
+/**
+ * 3-D picture of the lofted hull (viewBox 0 0 520 300): the midship polygon joined by
+ * straight lines to a point at bow and stern, floating as solved by floatLoft().
+ * fl: result of floatLoft (earth-frame midship polygon, apex, waterline h). yaw in radians.
+ * The length is drawn shorter than a real kayak's so the section stays readable.
+ */
+export function loftSVG(fl, yaw, color = INK) {
+  const LEN = 1.7, K = 135, pitch = 0.5, cx = 260, cy = 165;
+  const cy_ = Math.cos(yaw), sy_ = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const P = ([x, y, z]) => { const y1 = x * sy_ + y * cy_; return [cx + K * (x * cy_ - y * sy_), cy - K * (z * cp + y1 * sp), y1 * cp - z * sp]; };
+  const mid = fl.poly.map(([y, z]) => [0, y, z - fl.h]), ends = [-1, 1].map(sg => [sg * LEN, fl.apex[0], fl.apex[1] - fl.h]);
+  const tris = [];
+  for (const end of ends) for (let i = 0, j = mid.length - 1; i < mid.length; j = i++) tris.push([mid[j], mid[i], end]);
+  const above = t => {                                   // the part of a triangle above the water (z >= 0)
+    const out = [];
+    for (let i = 0, j = t.length - 1; i < t.length; j = i++) {
+      const a = t[j], b = t[i], ain = a[2] >= 0, bin = b[2] >= 0;
+      if (ain !== bin) { const u = a[2] / (a[2] - b[2]); out.push([a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1]), 0]); }
+      if (bin) out.push(b);
+    }
+    return out;
+  };
+  const shade = t => {
+    const u = [t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], v = [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(...n) || 1;
+    return Math.round(214 + 38 * Math.abs((n[0] * 0.3 + n[1] * 0.45 + n[2] * 0.84) / len));
+  };
+  const face = (pts, g) => {
+    const q = pts.map(P), depth = q.reduce((m, p) => m + p[2], 0) / q.length;
+    return { depth, svg: `<path d="${poly(q)}" fill="rgb(${g},${g},${g})" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/>` };
+  };
+  const paint = fs => fs.sort((a, b) => b.depth - a.depth).map(f => f.svg).join('');
+  const sheet = [[-9, -9, 0], [9, -9, 0], [9, 9, 0], [-9, 9, 0]].map(P);
+  return paint(tris.map(t => face(t, shade(t)))) +
+    `<path d="${poly(sheet)}" class="water" opacity="0.72"/>` +
+    paint(tris.map(t => [above(t), shade(t)]).filter(([c]) => c.length > 2).map(([c, g]) => face(c, g)));
 }

@@ -8,13 +8,12 @@
   picks the diagram (see SCENES in assets/story.js). Reorder, split or delete
   steps freely.
 -->
-<title>How does a kayak work</title>
-<meta property="og:title" content="How does a kayak work">
+<title>How does a kayak work?</title>
+<meta property="og:title" content="How does a kayak work?">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#fbfaf7">
 <link rel="stylesheet" href="assets/site.css">
 <script type="module" src="assets/story.js"></script>
-<script type="module" src="assets/play.js"></script>
 </head>
 <body>
 
@@ -58,11 +57,10 @@
         </g>
         <g id="v-section" class="view"></g>
       </svg>
-      <svg id="chart" viewBox="0 0 520 400" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
 
     <section class="step big" data-scene="title">
-      <h1>How does a kayak work</h1>
+      <h1>How does a kayak work?</h1>
       <p class="hint" aria-hidden="true">↓</p>
     </section>
 
@@ -75,7 +73,7 @@
     </section>
 
     <section class="step" data-scene="solid">
-      <p>Let’s say for simplicity’s sake our definition of a kayak is a floating three dimensional shape</p>
+      <p>Let’s say for simplicity’s sake our definition of a kayak is a floating three-dimensional shape.</p>
     </section>
 
     <section class="step big" data-scene="life">
@@ -86,106 +84,17 @@
       <p>So what’s the best shape?</p>
     </section>
 
-    <section class="step" data-scene="log">
-      <p>Let’s start with a simple floating cylinder: a log.</p>
-    </section>
-
-    <section class="step" data-scene="rolls">
-      <p>A log rolls. Try to paddle one. You’ll quickly fall.</p>
-    </section>
-
-    <section class="step" data-scene="why">
-      <p>Why though? And how could we make it not roll?</p>
-    </section>
-
-    <section class="step" data-scene="flatter">
-      <p>Flatter?</p>
-    </section>
-
-    <section class="step" data-scene="deeper">
-      <p>Deeper?</p>
-    </section>
-
-    <section class="step" data-scene="tip">
-      <p>What we can do is tip the kayak slightly</p>
-    </section>
-
-    <section class="step" data-scene="vectors">
-      <p>and calculate the buoyancy vector and center of gravity.</p>
-    </section>
-
-    <section class="step" data-scene="unstable">
-      <p>If that vector is pushing the kayak further towards tipping, then it’s unstable, and will capsize without intervention.</p>
-    </section>
-
-    <section class="step" data-scene="stable">
-      <p>If it’s pushing back towards upright, the kayak is stable.</p>
-    </section>
-
-    <section class="step" data-scene="arm">
-      <p>We can calculate the amount of force pushing towards or away from upright as the “righting arm”,</p>
-    </section>
-
-    <section class="step" data-scene="chart">
-      <p>and then we can plot the righting arm force over all tilted angles to get a stability chart</p>
-    </section>
-
-    <section class="step" data-scene="profiles">
-      <p>Using this we can make lots of different stability profiles.</p>
-    </section>
-
-    <section class="step" data-scene="rec">
-      <p>This is what a super stable recreational kayak looks like.</p>
-    </section>
-
-    <section class="step" data-scene="sea">
-      <p>This is a performance sea kayak.</p>
-    </section>
-
-    <section class="step" data-scene="k1">
-      <p>This is an Olympic racing K1 kayak.</p>
-    </section>
-
-    <section class="step" data-scene="all">
-      <p>These are their righting arm plots all shown in the same plot</p>
-    </section>
-
   </div>
 </article>
 
 <div class="after">
 
-<section class="play" id="play">
-  <h2>Play with this 2d version, see what kinds of shapes and stability profiles you can create.</h2>
-
-  <div class="bench">
-    <svg id="play-hull" viewBox="0 0 800 480" preserveAspectRatio="xMidYMid meet">
-      <g class="dyn" aria-hidden="true"></g>
-      <g class="handles"></g>
-    </svg>
-    <svg id="play-chart" viewBox="0 0 520 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-    <div class="controls">
-      <label class="tilt"><span>tilt</span><input id="tilt" type="range" min="0" max="180" step="1" value="0"></label>
-      <div class="shapes">
-        <button type="button" data-shape="rec" style="--c:#7B3FA0">recreational kayak</button>
-        <button type="button" data-shape="sea" style="--c:#B8860B">sea kayak</button>
-        <button type="button" data-shape="k1" style="--c:#00875F">K1</button>
-      </div>
-    </div>
-  </div>
-
-  <ol class="tries">
-    <li>Try to maximize the amount you can tilt before capsizing.</li>
-    <li>Try to minimize it without being completely unstable.</li>
-    <li>Make a profile that changes gradually, or has erratic changes.</li>
+<nav class="chapters">
+  <ol>
+    <li><a href="stability/"><span class="n">1</span><span>A floating shape. That doesn’t capsize.</span><b aria-hidden="true">→</b></a></li>
+    <li><span class="soon"><span class="n">2</span><span>How to make it fast</span></span></li>
   </ol>
-</section>
-
-<section class="next">
-  <a class="card" href="https://man.fas.org/dod-101/navy/docs/swos/dca/stg4-01.html" rel="noopener">
-    <span>navy write up</span><small>man.fas.org</small><b aria-hidden="true">→</b>
-  </a>
-</section>
+</nav>
 
 </div>
 

@@ -33,11 +33,11 @@ const SCENES = {
   why:      { view: 'section', shape: 'half', paddler: 1, anim: 'wobble' },
   flatter:  { view: 'section', shape: 'flat', paddler: 1 },
   deeper:   { view: 'section', shape: 'vee', paddler: 1 },
-  tip:      { view: 'section', shape: 'tall', paddler: 1, heel: 18 },
-  vectors:  { view: 'section', shape: 'tall', paddler: 0.25, heel: 18, vec: 1 },
-  unstable: { view: 'section', shape: 'tall', paddler: 0.25, heel: 18, vec: 1, arm: 1, curl: 1 },
+  tip:      { view: 'section', shape: 'flat', paddler: 1, heel: 18 },
+  vectors:  { view: 'section', shape: 'flat', paddler: 0.25, heel: 18, vec: 1 },
+  arm:      { view: 'section', shape: 'flat', paddler: 0.25, heel: 18, vec: 1, arm: 1, label: true },
+  posneg:   { view: 'section', cycle: ['flat', 'tall'], every: 3000, paddler: 0.25, heel: 18, vec: 1, arm: 1, curl: 1 },
   stable:   { view: 'section', shape: 'flat', paddler: 0.25, heel: 18, vec: 1, arm: 1, curl: 1 },
-  arm:      { view: 'section', shape: 'flat', paddler: 0.25, heel: 18, vec: 0.35, arm: 1, label: true },
   chart:    { view: 'section', shape: 'flat', paddler: 0.25, vec: 1, arm: 1, anim: 'sweep', chart: ['flat'] },
   profiles: { view: 'multi' },
   rec:      { view: 'section', shape: 'rec', paddler: 1, hull: 'rec', chart: ['rec'] },
@@ -61,7 +61,7 @@ for (const s of steps) {
   if (s.textContent.trim().length > 90) s.classList.add('long');
   snaps.append(Object.assign(document.createElement('div'), { className: 'snap' }));     // one snap stop per step
 }
-drawWire(hullSvg.querySelector('#v-wire'));
+if (hullSvg.querySelector('#v-wire')) drawWire(hullSvg.querySelector('#v-wire'));
 
 // Numeric state of the section diagram, and the order its parts change in.
 const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'heel', 'paddler', 'legs', 'vec', 'arm', 'curl'];
@@ -130,6 +130,7 @@ function onScroll() {
   const r = scrolly.getBoundingClientRect(), vh = stage.offsetHeight;
   const pos = Math.max(0, -r.top) / vh;
   bar.style.transform = `scaleX(${Math.min(1, pos / (steps.length - 1))})`;
+  root.classList.toggle('past', pos > steps.length - 0.5);
   setActive(Math.min(steps.length - 1, Math.round(pos)));
 }
 
@@ -156,12 +157,12 @@ function frame(now) {
       busy = true;
     } else if (scene.cycle) {
       // 3. Then the scene's own motion.
-      cycleAt ||= now + 1300;
+      cycleAt ||= now + (scene.every ?? 2100) * 0.6;
       if (now >= cycleAt) {
         cycleI = (cycleI + 1) % scene.cycle.length;
         tgt = { ...tgt, ...SHAPES[scene.cycle[cycleI]] };
         queue = plan(tgt);
-        cycleAt = now + 2100;
+        cycleAt = now + (scene.every ?? 2100);
       }
       busy = true;
     } else if (scene.anim) {
@@ -207,7 +208,7 @@ function render() {
       seat: SHAPES[k].d - 0.04, color: HULLS[k], paddler: 0, legs: 0, vec: 0, arm: 0, curl: 0,
     }).svg).join('');
   }
-  if (scene.chart) {
+  if (scene.chart && chartSvg) {
     const sweep = scene.anim === 'sweep', moving = sweep && animT0 != null && !still.matches;
     const curves = scene.chart.map(k => (HULLS[k] ? hullCurve(k) : { pts: curveOf(k), color: INK, signed: true }));
     const lastKey = scene.chart[scene.chart.length - 1];

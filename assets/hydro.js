@@ -80,3 +80,43 @@ export function capsizeAngle(curve) {
   }
   return null;
 }
+
+// ---- 3-D: a hull lofted in straight lines from the midship section to a point at each end ----
+//
+// Station t (0 = midship, 1 = the end point) is the midship polygon shrunk linearly
+// towards the apex [0, apexZ]. Bow and stern are mirror images, so the hull never trims
+// and one half is enough. Everything is per unit length: "mean area" = volume / length.
+
+function loftSum(P, Q, h, n) {
+  let a = 0, my = 0, mz = 0;
+  for (let j = 0; j <= n; j++) {                          // Simpson's rule along the length
+    const t = j / n, w = j === 0 || j === n ? 1 : j % 2 ? 4 : 2;
+    const c = areaCentroid(clipBelow(P.map(p => [p[0] + (Q[0] - p[0]) * t, p[1] + (Q[1] - p[1]) * t]), h));
+    a += w * c.a; my += w * c.a * c.y; mz += w * c.a * c.z;
+  }
+  return a < 1e-12 ? { a: 0, y: 0, z: 0 } : { a: a / (3 * n), y: my / a, z: mz / a };
+}
+
+/** Mean submerged area of the upright loft floating at waterline height h. */
+export const loftMeanArea = (poly, apexZ, h, n = 24) => loftSum(poly, [0, apexZ], h, n).a;
+
+/** Float the loft at heel phi with mean submerged area Abar. Same result shape as float(). */
+export function floatLoft(poly, apexZ, Abar, kg, phi, n = 24) {
+  const P = poly.map(q => rotate(q, phi)), Q = rotate([0, apexZ], phi);
+  let lo = Infinity, hi = -Infinity;
+  for (const q of P) { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); }
+  const top = hi;
+  for (let i = 0; i < 34; i++) {
+    const mid = (lo + hi) / 2;
+    if (loftSum(P, Q, mid, n).a < Abar) lo = mid; else hi = mid;
+  }
+  const sinks = loftSum(P, Q, top, n).a <= Abar, h = sinks ? top : (lo + hi) / 2;
+  const B = loftSum(P, Q, h, n), G = rotate([0, kg], phi);
+  return { poly: P, wet: clipBelow(P, h), h, B: [B.y, B.z], G, gz: B.y - G[0], sinks, apex: Q };
+}
+
+export function gzCurveLoft(poly, apexZ, Abar, kg, maxDeg = 180, step = 2) {
+  const out = [];
+  for (let deg = 0; deg <= maxDeg; deg += step) out.push({ deg, gz: floatLoft(poly, apexZ, Abar, kg, (deg * Math.PI) / 180).gz });
+  return out;
+}

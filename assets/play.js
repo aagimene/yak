@@ -1,16 +1,18 @@
 // Playground: drag the section's points and G, tilt it, watch the righting-arm curve.
-import { gzCurve, capsizeAngle } from './hydro.js';
-import { sectionSVG, chartSVG, arrow, INK, HULLS } from './draw.js';
+import { float, gzCurve, capsizeAngle, loftMeanArea, floatLoft, gzCurveLoft } from './hydro.js';
+import { sectionSVG, chartSVG, loftSVG, arrow, INK, HULLS } from './draw.js';
 import { SHAPES } from './story.js';
 
 const el = document.querySelector('.play');
 const svg = el.querySelector('#play-hull'), dyn = svg.querySelector('.dyn'), handlesG = svg.querySelector('.handles');
-const chart = el.querySelector('#play-chart'), tilt = el.querySelector('#tilt');
+const chart = el.querySelector('#play-chart'), view3d = el.querySelector('#play-3d'), tilt = el.querySelector('#tilt');
 const N = 6, XMAX = 180, RAD = Math.PI / 180, S = 520, CX = 400, WY = 270, TIP_ON = 3;
 const NS = 'http://www.w3.org/2000/svg';
 
 // pts[0] is the keel (on the centreline), pts[N] the gunwale; the port side mirrors them.
-const st = { pts: [], kg: 0.3, A: 0.032, heel: 0, color: INK };
+// mode '3d': the same section is the midship station of a hull lofted in straight lines to a
+// point at bow and stern (at gunwale height). It floats at the same upright draft as the slice.
+const st = { pts: [], kg: 0.3, A: 0.032, heel: 0, color: INK, mode: '2d', yaw: 0.6 };
 
 function load(key) {
   const s = SHAPES[key];
@@ -45,11 +47,14 @@ const handles = Array.from({ length: N + 2 }, (_, i) => {
   return c;
 });
 
-let view;
+let view, pending = 0;
+const schedule = () => { pending ||= requestAnimationFrame(() => { pending = 0; render(); }); };
 function render() {
-  const poly = polygon();
+  const poly = polygon(), is3d = st.mode === '3d', apexZ = st.pts[N][1];
+  const Abar = is3d ? loftMeanArea(poly, apexZ, float(poly, st.A, st.kg, 0).h) : 0;
   view = sectionSVG({
     poly, A: st.A, kg: st.kg, heel: st.heel * RAD, S, cx: CX, wy: WY, seat: 0,
+    solve: is3d ? phi => floatLoft(poly, apexZ, Abar, st.kg, phi) : null,
     color: st.color, paddler: 0, legs: 0, vec: 1, arm: 1, curl: 1, curlAt: [730, 60], calloutAt: [140, 50], label: true,
   });
   dyn.innerHTML = `<rect x="0" y="${WY}" width="800" height="${480 - WY}" class="water"/><line x1="0" x2="800" y1="${WY}" y2="${WY}" class="waterline"/>` + view.svg;
@@ -63,8 +68,9 @@ function render() {
   tip.innerHTML = `<circle class="pulse" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="14"/>` +
     arrow([400, 418], [hx + (400 - hx) * 0.12, hy + 30], INK, 2.5) +
     `<text x="400" y="450" text-anchor="middle" class="call">drag this to modify the shape</text>`;
-  const pts = gzCurve(poly, st.A, st.kg, XMAX);
+  const pts = is3d ? gzCurveLoft(poly, apexZ, Abar, st.kg, XMAX, 3) : gzCurve(poly, st.A, st.kg, XMAX);
   chart.innerHTML = chartSVG({ curves: [{ pts, color: st.color, signed: true }], xmax: XMAX, H: 300, heel: st.heel, capsize: capsizeAngle(pts) });
+  if (is3d) view3d.innerHTML = loftSVG(view.fl, st.yaw, st.color);
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -74,7 +80,7 @@ function move(i, [y, z]) {
   st.color = INK;
   el.classList.add('used');
   for (const b of el.querySelectorAll('[data-shape]')) b.setAttribute('aria-pressed', false);
-  render();
+  schedule();
 }
 
 function toBody(e) {
@@ -100,6 +106,17 @@ handlesG.addEventListener('keydown', e => {
   move(+i, [y + d[0] * step, z + d[1] * step]);
 });
 
-tilt.addEventListener('input', () => { st.heel = +tilt.value; render(); });
+tilt.addEventListener('input', () => { st.heel = +tilt.value; schedule(); });
+for (const b of el.querySelectorAll('[data-mode]')) b.addEventListener('click', () => {
+  st.mode = b.dataset.mode;
+  el.classList.toggle('is3d', st.mode === '3d');
+  for (const o of el.querySelectorAll('[data-mode]')) o.setAttribute('aria-pressed', o === b);
+  render();
+});
+// Drag sideways on the 3-D picture to turn it.
+let turn = null;
+view3d.addEventListener('pointerdown', e => { turn = { x: e.clientX, yaw: st.yaw }; view3d.setPointerCapture(e.pointerId); });
+view3d.addEventListener('pointermove', e => { if (turn) { st.yaw = turn.yaw + (e.clientX - turn.x) * 0.012; schedule(); } });
+for (const type of ['pointerup', 'pointercancel']) view3d.addEventListener(type, () => { turn = null; });
 for (const b of el.querySelectorAll('[data-shape]')) b.addEventListener('click', () => load(b.dataset.shape));
 load('sea');

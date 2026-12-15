@@ -18,6 +18,8 @@ a { color: inherit; }
 
 /* ---- header ---------------------------------------------------------- */
 .top { position: fixed; inset: 0 0 auto 0; z-index: 5; padding: 0.8rem 1.1rem; font-weight: 650; pointer-events: none; }
+.top a { pointer-events: auto; display: inline-block; padding: 0.3rem 0; text-decoration: none; font-size: 0.95rem; }
+.past .top a { display: none; }
 .progress { position: absolute; inset: 0 0 auto 0; height: 4px; }
 .progress i { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; }
 
@@ -141,12 +143,17 @@ svg text { font-family: var(--sans); }
 }
 .bench svg { display: block; width: 100%; height: auto; }
 #play-hull { touch-action: none; border-radius: 8px; }
+#play-3d { display: none; overflow: hidden; border-radius: 8px; touch-action: pan-y; cursor: ew-resize; }
+.is3d #play-3d { display: block; }
+.is3d #play-hull { grid-row: span 2; }
 .controls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.5rem; }
 /* On a phone the shape and its stability curve stack and both stay on screen. */
 @media (max-width: 720px) {
   .play { padding-top: 1.5rem; }
   .bench { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; margin-top: 1rem; padding: 0.5rem; }
   .bench svg { max-height: 34vh; max-height: 34svh; }
+  .is3d #play-hull { grid-row: auto; }
+  .is3d.play .bench svg { max-height: 22vh; max-height: 22svh; }
 }
 .handle { fill: #fff; stroke: var(--ink); stroke-width: 4; cursor: grab; }
 .handle.g { fill: var(--ink); stroke: #fff; cursor: ns-resize; }
@@ -159,7 +166,7 @@ svg text { font-family: var(--sans); }
 .tilt { flex: 1 1 14rem; display: flex; align-items: center; gap: 0.9rem; padding: 0 0.5rem; font-weight: 600; }
 .tilt input { flex: 1; height: 2.75rem; accent-color: var(--ink); }
 .shapes { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.25rem 0.5rem; }
-.shapes button {
+.shapes button, .mode button {
   min-height: 2.75rem;
   padding: 0.35rem 1rem;
   border: 2px solid var(--c);
@@ -169,9 +176,34 @@ svg text { font-family: var(--sans); }
   font: 600 1rem var(--sans);
   cursor: pointer;
 }
-.shapes button[aria-pressed="true"] { background: var(--c); color: #fff; }
+.shapes button[aria-pressed="true"], .mode button[aria-pressed="true"] { background: var(--c); color: #fff; }
+.mode { display: flex; padding: 0.25rem 0.5rem; --c: var(--ink); }
+.mode button:first-child { border-radius: 999px 0 0 999px; border-right: 0; }
+.mode button:last-child { border-radius: 0 999px 999px 0; }
 .tries { max-width: 44rem; margin: 2.5rem auto 0; padding-left: 1.4rem; font: 1.3rem/1.35 var(--serif); }
 .tries li + li { margin-top: 0.8rem; }
+
+/* ---- chapter list ------------------------------------------------------ */
+.chapters { max-width: 44rem; margin: 0 auto; padding: clamp(3rem, 12vh, 7rem) 1.25rem; }
+.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.chapters a, .chapters .soon {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.3rem 1.4rem;
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  text-decoration: none;
+  font: clamp(1.3rem, 3.4vw, 1.9rem)/1.2 var(--serif);
+}
+.chapters a.home { display: inline-block; margin-bottom: 1.2rem; padding: 0.4rem 0; background: none; border: 0; font: 600 1rem var(--sans); }
+.chapters a:hover { border-color: var(--ink); }
+.chapters a[aria-current] { border-color: var(--ink); }
+.chapters .soon { background: none; border-style: dashed; color: var(--soft); opacity: 0.75; }
+.chapters .n { font: 700 2.4rem/1 var(--sans); }
+.chapters b { font: 600 1.6rem/1 var(--sans); }
 
 /* ---- further reading -------------------------------------------------- */
 .next { text-align: center; }
