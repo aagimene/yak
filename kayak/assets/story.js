@@ -222,7 +222,9 @@ function render() {
     if (cur.forces > 0.01) {                              // the two forces, drawn apart so they don't overlap
       const chest = out.body([0.3, seat + 0.62]), deck = out.body([0.3, seat + 0.02]), keel = out.body([0, 0]);
       extra = `<g opacity="${cur.forces.toFixed(2)}">` + arrow(chest, deck, INK, 12) +
-        arrow([keel[0], keel[1] + 190], [keel[0], keel[1] + 16], RESTORE, 12) + '</g>';
+        arrow([keel[0], keel[1] + 190], [keel[0], keel[1] + 16], RESTORE, 12) +
+        `<text x="${(chest[0] + 26).toFixed(1)}" y="${(out.body([0.3, seat + 0.14])[1] + 10).toFixed(1)}" class="call" fill="${INK}">gravity</text>` +
+        `<text x="${(keel[0] + 26).toFixed(1)}" y="${(keel[1] + 120).toFixed(1)}" class="call" fill="${RESTORE}">buoyancy</text></g>`;
     }
     if (scene.bubble && cur.heel > 176) {                 // what the capsized paddler has to say
       const [hx, hy] = out.body([0, seat + 0.6]), bx = hx + 62, by = hy - 150, lines = ['technically, this frown', 'is upside down and', 'therefore a smile'];
