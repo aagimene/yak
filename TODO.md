@@ -22,11 +22,14 @@ chunked, prioritised and confirmed by the owner.
   - "and find two points: the center of buoyancy…" now comes after the slide that already draws and names both centers.
   - The speech bubble is on the first capsize only (the log); later capsizes have the sad face and splash without it.
   - Area under each curve is labelled in cm·° (my unit label).
+  - Game script says "medium" and "large" where the owner wrote "large" and "extreme" (owner: "we will say small medium large"); "good lock" read as "Good luck".
+  - "Now your turn: see up until what wave height you can avoid capsizing." is assembled from the owner's description, replacing the old "Now your turn…" line.
+  - The rate-of-change slides still mention "the erratically shaped hull" and "Did you score best…", but the erratic hull and the score are gone.
+  - No lines were given for the sea kayak stages or for the low-slope hull.
+  - In medium waves the recreational kayak comes nearer its capsize angle (about 51° of 65°) than the K1 does (about 20° of 31°).
+  - Game constants (`P`, `WAVES` in `kayak/assets/balance.js`) are tuned by simulation, not by a human player. The demo's game plays the 2D section even in 3D mode.
   - "Righting arm" is no longer defined in words before the plot step uses it (only the label on the diagram).
   - "Pushing up from the side tilted downwards / upwards": buoyancy is on the low side in both diagrams; what differs is which side of the centre of gravity it is on.
-  - Game tuning is untested by a human: constants are in `P` in `kayak/assets/balance.js`.
-  - Labels chosen without the owner: "lowest rate of change" (the designed hull), "perfect" / "you" / "waves" on the game plot, "change in righting arm (cm per degree)".
-  - The demo's game plays the 2D section even in 3D mode.
 
 ## Pending
 
@@ -55,3 +58,4 @@ chunked, prioritised and confirmed by the owner.
 | Stability explainer: boxes and ducks stay and tilt with the kayak (ducks slide over), centers drawn before tilting, new "floating / aligned" slide, growing force arrows | 2026-12-16 |
 | Stability explainer: paddler faces, splash, speech bubble; first chart runs to 180° and can be dragged; splash icon at zero righting arm | 2026-12-16 |
 | Stability explainer: recreational and K1 notes; peak, area and peak-angle comparison slides; title "A floating shape, that doesn't flip over"; "the simplest way to define a kayak" | 2026-12-16 |
+| Game rebuilt as a guided walk: three hulls side by side on trochoidal waves (small, medium, large), capsize gauge, no score; erratic hull removed; challenge slides; flat water in the demo | 2026-12-17 |

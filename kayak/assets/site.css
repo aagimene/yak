@@ -203,16 +203,24 @@ svg text { font-family: var(--sans); }
 /* On a game step only the active caption takes up room, so the game gets the rest of the screen. */
 .js .stage[data-view="game"] .step:not(.on) { display: none; }
 .js .stage[data-view="game"] .step { min-height: 0; padding-top: 0.6rem; padding-bottom: max(1.2rem, 3vh); }
-.stage .g-scene { flex: 3 1 0; }
-.stage .g-plot { flex: 1.25 1 0; max-width: 46rem; }
+.stage .g-scene { flex: 1 1 0; }
+.js .step p[data-stage]:not(.cur) { display: none; }
+.js .step[data-scene="turn"] { min-height: 4.2em; }
 .play .arena { display: flex; max-width: 46rem; margin: 2rem auto 0; padding: 0.75rem; background: #fff; border: 1px solid var(--rule); border-radius: 14px; }
-.arena.auto .g-plot, .arena.auto .g-bar { display: none; }
+.arena.auto .g-bar { display: none; }
 .g-scene { overflow: hidden; border-radius: 8px; }
-.g-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem 1rem; }
+.g-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1.5rem; }
 .g-bar [hidden] { display: none; }
-.g-bar .shapes, .g-bar .mode { padding: 0; gap: 0.35rem; }
-.g-waves { gap: 0 !important; }
+.g-bar .mode { padding: 0; }
 .g-waves button:not(:first-child):not(:last-child) { border-radius: 0; border-right: 0; }
+/* The walk-through tracker: wave sizes down, hulls across. */
+.guided .g-track { display: grid; grid-template-columns: auto repeat(var(--n), minmax(2.6rem, auto)); gap: 0.2rem 0.5rem; align-items: center; justify-items: center; font: 600 0.85rem/1.1 var(--sans); }
+.g-track b { max-width: 6.5rem; text-align: center; }
+.g-track i { justify-self: end; font-style: normal; color: var(--soft); }
+.g-cell { width: 2.2rem; height: 1.5rem; display: grid; place-items: center; border: 2px solid var(--rule); border-radius: 6px; font-weight: 800; color: var(--c); }
+.g-cell.cur { border-color: var(--c); box-shadow: 0 0 0 2px var(--c); }
+.g-cell.over { color: #D55E00; }
+.g-lim { font-size: 20px; font-weight: 700; paint-order: stroke; stroke: var(--water); stroke-width: 5px; }
 .g-keys { display: flex; align-items: center; gap: 0.4rem; }
 .g-keys button {
   min-width: 3.4rem; min-height: 2.9rem; padding: 0.3rem 0.9rem;
@@ -221,14 +229,17 @@ svg text { font-family: var(--sans); }
 }
 .g-keys button:active { background: var(--ink); color: #fff; }
 .g-keys .g-go { background: var(--ink); color: #fff; min-width: 5.2rem; touch-action: manipulation; }
-.g-keys .g-go:disabled { opacity: 0.25; cursor: default; }
+.g-keys .g-go:disabled, .g-keys .g-next:disabled { opacity: 0.25; cursor: default; animation: none; }
+.g-keys .g-next { touch-action: manipulation; }
+[data-state="done"] .g-next:not(:disabled) { background: var(--ink); color: #fff; animation: nudge-x 1.4s ease-in-out infinite; }
 [data-state="idle"] .g-go { animation: nudge-x 1.4s ease-in-out infinite; }
 @keyframes nudge-x { 50% { transform: scale(1.08); } }
-.g-score { font-size: 96px; font-weight: 800; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 10px; }
-.g-of { font-size: 30px; font-weight: 600; }
+.g-score { font-size: 96px; font-weight: 800; paint-order: stroke; stroke: #fff; stroke-width: 10px; }
 @media (max-width: 720px) {
   .g-bar { gap: 0.3rem 0.5rem; }
-  .g-bar .shapes button, .g-bar .mode button { min-height: 2.2rem; padding: 0.15rem 0.6rem; font-size: 0.82rem; }
+  .g-bar .mode button { min-height: 2.2rem; padding: 0.15rem 0.6rem; font-size: 0.82rem; }
+  .guided .g-track { font-size: 0.75rem; }
+  .g-cell { height: 1.3rem; }
   .g-keys button { min-height: 2.6rem; }
   .js .stage .arena { padding: 2.6rem 0.4rem 0; }
 }

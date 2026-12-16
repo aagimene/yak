@@ -1,27 +1,35 @@
-// Balance model for the game: a kayak cross-section in beam waves, with a paddler who
+// Balance model for the game: a kayak cross-section riding beam waves, with a paddler who
 // leans at the hips. No DOM here, so it can be tested on its own.
 //
-// The wave is long compared with the kayak, so locally the water is a plane tilted by the
-// wave slope alpha(t), and apparent gravity is normal to it. In that tilted frame the hull
-// floats exactly as in still water at the relative tilt psi = phi - alpha:
+// The wave is a Gerstner (trochoidal) wave, an exact solution for deep water: every water
+// particle moves in a circle, and crests get sharper as the wave gets steeper. The kayak is
+// treated as small next to the wavelength and rides one surface particle. For that particle
+// gravity and its own acceleration add up to an apparent gravity that is exactly normal to
+// the water surface, with size g_eff. So the hull floats as it would in still water, at the
+// relative tilt psi = phi - alpha (alpha: the wave slope), in gravity g_eff:
 //
-//     phi'' = -(g / k^2) * GZ(psi, theta) - damp * (phi' - alpha')
+//     phi'' = -(g_eff / k^2) * GZ(psi, theta) - damp * (phi' - alpha')
 //
 // phi: kayak tilt, theta: the paddler's lean relative to the kayak, k: roll radius of gyration.
 // GZ is the righting arm of the hull's buoyancy about the combined centre of gravity, which
 // moves sideways as the upper body (mass mu, centre l above the hips) leans.
+// With steepness e = r*kappa (circle radius times wavenumber) and phase q = kappa*x0 - omega*t:
+//     alpha = atan(e sin q / (1 - e cos q)),   g_eff = g sqrt(1 - 2 e cos q + e^2),   omega^2 = g kappa
+// Not modelled: the hull's own effect on the wave, breaking crests, sway and heave lag.
 import { float } from './hydro.js';
 
 export const RAD = Math.PI / 180;
 export const P = {
   M: 95, mu: 50, mb: 45,       // kg: total, upper body, kayak + hips and legs
   l: 0.32,                     // m: hips to the upper body's centre of mass
-  k: 0.45, g: 9.81, damp: 2.5,  // roll radius of gyration (m), gravity, roll damping (1/s)
+  k: 0.45, g: 9.81, damp: 1.2, // roll radius of gyration (m), gravity, roll damping (1/s)
   leanRate: 46 * RAD, leanMax: 45 * RAD,
-  period: 4, run: 20,          // s: wave period, length of one go
-  wobble: 0.006,               // m: the paddler's own side-to-side sway (strokes, breathing)
+  period: 2, run: 12,          // s: wave period, length of one go
+  tilt0: 1 * RAD,              // every go starts a degree off level, so an unstable hull shows itself
 };
-export const WAVES = { small: 5, medium: 10, large: 18 };   // wave slope amplitude, degrees
+export const OMEGA = (2 * Math.PI) / P.period, KAPPA = (OMEGA * OMEGA) / P.g;    // rad/s, rad/m (wavelength 6.2 m)
+/** Wave steepness e for each size. Crest-to-trough height is 2e/KAPPA: 20 cm, 60 cm, 1.2 m. */
+export const WAVES = { flat: 0, small: 0.1, medium: 0.30, large: 0.6 };
 
 export function makeHull(poly, A, kg) {
   let depth = 0;
@@ -30,49 +38,54 @@ export function makeHull(poly, A, kg) {
   const zb = (P.M * kg - P.mu * (zh + P.l)) / P.mb;         // so that sitting upright the CG is at kg
   const table = Array.from({ length: 181 }, (_, d) => float(poly, A, kg, d * RAD).B[0]);
   const By = psi => {
-    let d = Math.abs(psi) / RAD;
-    d = Math.min(180, d);
-    const i = Math.min(179, Math.floor(d)), v = table[i] + (table[i + 1] - table[i]) * (d - i);
+    const d = Math.min(180, Math.abs(psi) / RAD), i = Math.min(179, Math.floor(d)), v = table[i] + (table[i + 1] - table[i]) * (d - i);
     return psi < 0 ? -v : v;
   };
-  const cg = (theta, dy = 0) => [(P.mu * P.l * Math.sin(theta)) / P.M + dy, (P.mb * zb + P.mu * (zh + P.l * Math.cos(theta))) / P.M];
-  const gz = (psi, theta, dy = 0) => { const [y, z] = cg(theta, dy); return By(psi) - (y * Math.cos(psi) + z * Math.sin(psi)); };
+  const cg = theta => [(P.mu * P.l * Math.sin(theta)) / P.M, (P.mb * zb + P.mu * (zh + P.l * Math.cos(theta))) / P.M];
+  const gz = (psi, theta) => { const [y, z] = cg(theta); return By(psi) - (y * Math.cos(psi) + z * Math.sin(psi)); };
   /** The lean that makes the righting arm equal `want` (0: centre of gravity in line with buoyancy). */
-  const perfect = (psi, dy = 0, want = 0) => {
+  const perfect = (psi, want = 0) => {
     let lo = -P.leanMax, hi = P.leanMax;
-    if (gz(psi, lo, dy) <= want) return lo;
-    if (gz(psi, hi, dy) >= want) return hi;
-    for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (gz(psi, mid, dy) > want) lo = mid; else hi = mid; }
+    if (gz(psi, lo) <= want) return lo;
+    if (gz(psi, hi) >= want) return hi;
+    for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (gz(psi, mid) > want) lo = mid; else hi = mid; }
     return (lo + hi) / 2;
   };
-  return { poly, A, kg, zh, zb, depth, By, cg, gz, perfect };
+  /** How far the kayak can tilt (relative to the water) to each side before it capsizes, with the paddler leaning theta. Radians, [to negative, to positive]. */
+  const limits = theta => [-1, 1].map(sg => {
+    let seen = false, prev = 0;
+    for (let d = 0; d <= 150; d++) {
+      const v = sg * gz(sg * d * RAD, theta);
+      if (v > 1e-5) seen = true;
+      else if (seen) return (d - 1 + prev / (prev - v)) * RAD;
+      prev = v;
+    }
+    return seen ? Math.PI : 0;
+  });
+  return { poly, A, kg, zh, zb, depth, By, cg, gz, perfect, limits };
 }
 
-/** Wave slope (rad) and its rate at time t; eases in over the first two seconds. */
-export function wave(ampDeg, t) {
-  const w = (2 * Math.PI) / P.period, a = ampDeg * RAD, r = Math.min(1, t / 2), rd = t < 2 ? 0.5 : 0;
-  return { alpha: a * r * Math.sin(w * t), rate: a * (r * w * Math.cos(w * t) + rd * Math.sin(w * t)) };
+/** The wave at time t for the particle whose rest position is x0 (m). Builds up over the first two seconds. */
+export function wave(e0, t, x0 = 0) {
+  const e = e0 * Math.min(1, t / 2), q = KAPPA * x0 - OMEGA * t, s = Math.sin(q), c = Math.cos(q), n = 1 - 2 * e * c + e * e;
+  return {
+    alpha: Math.atan2(e * s, 1 - e * c),            // slope of the surface, positive = right side down
+    rate: (-OMEGA * e * (c - e)) / n,
+    geff: P.g * Math.sqrt(n),
+    dx: (-e / KAPPA) * s, dy: (e / KAPPA) * c,      // where the particle is, relative to rest (m, y up)
+  };
 }
-export const wobble = t => P.wobble * (0.6 * Math.sin(1.3 * t + 1) + 0.4 * Math.sin(2.9 * t));
 
 /** Advance the kayak state s = { phi, rate } by dt with the paddler at lean theta. */
-export function step(hull, s, theta, ampDeg, t, dt) {
-  const { alpha, rate } = wave(ampDeg, t);
-  const acc = -(P.g / (P.k * P.k)) * hull.gz(s.phi - alpha, theta, wobble(t)) - P.damp * (s.rate - rate);
-  s.rate += acc * dt;
+export function step(hull, s, theta, e0, t, dt, x0 = 0) {
+  const w = wave(e0, t, x0);
+  s.rate += (-(w.geff / (P.k * P.k)) * hull.gz(s.phi - w.alpha, theta) - P.damp * (s.rate - w.rate)) * dt;
   s.phi += s.rate * dt;
   return s;
 }
 
 /** The perfectly stable paddler: the lean that cancels every tilting moment and eases the kayak back to level. */
-export function ideal(hull, s, ampDeg, t) {
-  const { alpha, rate } = wave(ampDeg, t);
-  const want = ((P.k * P.k) / P.g) * (25 * s.phi + 10 * s.rate - P.damp * (s.rate - rate));
-  return hull.perfect(s.phi - alpha, wobble(t), want);
-}
-
-/** 0-100: how much of the waves' rocking was cancelled (measured against waves of at least 8 degrees), scaled down if the go ended in a capsize. */
-export function score(sumSq, n, ampDeg, survived) {
-  const rms = Math.sqrt(sumSq / Math.max(1, n)), ref = (Math.max(ampDeg, 8) * RAD) / Math.SQRT2;
-  return Math.round(100 * Math.max(0, 1 - rms / ref) * Math.min(1, survived / P.run));
+export function ideal(hull, s, e0, t, x0 = 0) {
+  const w = wave(e0, t, x0);
+  return hull.perfect(s.phi - w.alpha, ((P.k * P.k) / w.geff) * (25 * s.phi + 10 * s.rate - P.damp * (s.rate - w.rate)));
 }

@@ -2,7 +2,7 @@
 import { float, rotate, capsizeAngle } from './hydro.js';
 
 export const INK = '#16181d', RESTORE = '#0072B2', CAPSIZE = '#D55E00';
-export const HULLS = { rec: '#7B3FA0', sea: '#B8860B', k1: '#00875F', erratic: '#C2255C', gentle: '#3D5A80' };
+export const HULLS = { rec: '#7B3FA0', sea: '#B8860B', k1: '#00875F', gentle: '#3D5A80' };
 
 const n1 = v => v.toFixed(1);
 const poly = pts => (pts.length ? 'M' + pts.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L') + 'Z' : '');

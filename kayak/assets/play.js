@@ -125,4 +125,4 @@ view3d.addEventListener('pointermove', e => { if (turn) { st.yaw = turn.yaw + (e
 for (const type of ['pointerup', 'pointercancel']) view3d.addEventListener(type, () => { turn = null; });
 for (const b of el.querySelectorAll('[data-shape]')) b.addEventListener('click', () => load(b.dataset.shape));
 load('sea');
-game.set({ hulls: [{ key: 'custom', label: '', color: INK, make: () => ({ poly: polygon(), A: st.A, kg: st.kg, color: st.color }) }], wave: 'small' });
+game.set({ hulls: [{ key: 'custom', label: '', color: INK, make: () => ({ poly: polygon(), A: st.A, kg: st.kg, color: st.color }) }], waves: ['flat', 'small', 'medium', 'large'], wave: 'small' });

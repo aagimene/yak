@@ -4,7 +4,7 @@
 import { section, gzCurve, capsizeAngle } from './hydro.js';
 import { sectionSVG, chartSVG, arrow, INK, HULLS, RESTORE } from './draw.js';
 import { SHAPES, LABELS, hullPoly } from './shapes.js';
-import { createGame, best } from './game.js';
+import { createGame, survived } from './game.js';
 
 const XMAX = 90, RAD = Math.PI / 180;
 const curveOf = (() => { const m = {}; return (k, xmax = XMAX) => (m[k + xmax] ??= gzCurve(hullPoly(k), SHAPES[k].A, SHAPES[k].kg, xmax)); })();
@@ -12,7 +12,7 @@ const hullCurve = k => ({ pts: curveOf(k), color: HULLS[k] });
 // Rate of change of the righting arm, per degree of tilt (central differences).
 const slopeOf = (() => { const m = {}; return k => (m[k] ??= curveOf(k).map((p, i, a) => { const u = a[Math.max(0, i - 1)], v = a[Math.min(a.length - 1, i + 1)]; return { deg: p.deg, gz: (v.gz - u.gz) / (v.deg - u.deg) }; })); })();
 const gameHull = k => ({ key: k, label: LABELS[k], color: HULLS[k], poly: hullPoly(k), A: SHAPES[k].A, kg: SHAPES[k].kg });
-const FOUR = ['rec', 'sea', 'k1', 'erratic'];
+const THREE = ['rec', 'sea', 'k1'], SIZES = ['small', 'medium', 'large'];
 
 // view: which drawing is on stage. Everything else only applies to view 'section'.
 const SCENES = {
@@ -44,12 +44,15 @@ const SCENES = {
   highest:  { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'area' },
   early:    { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'peakAngle' },
   depends:  { view: 'none' },
-  waves:    { view: 'game', game: { auto: true, hulls: ['sea'], wave: 'medium' } },
-  turn:     { view: 'game', game: { hulls: FOUR, select: 'sea', wave: 'medium' } },
-  quick:    { view: 'plot', chart: FOUR },
-  slope:    { view: 'plot', chart: FOUR, deriv: true },
-  did:      { view: 'plot', chart: FOUR, deriv: true, scores: true },
-  lowest:   { view: 'game', game: { hulls: ['gentle', ...FOUR], select: 'gentle', wave: 'medium' } },
+  waves:    { view: 'game', game: { auto: true, hulls: ['sea'], waves: ['medium'] } },
+  turn:     { view: 'game', game: { guided: true, hulls: THREE, waves: SIZES } },
+  quick:    { view: 'plot', chart: THREE },
+  slope:    { view: 'plot', chart: THREE, deriv: true },
+  did:      { view: 'plot', chart: THREE, deriv: true, scores: true },
+  lowest:   { view: 'game', game: { hulls: ['gentle'], waves: SIZES } },
+  dare:     { view: 'none' },
+  hard:     { view: 'none' },
+  easy:     { view: 'none' },
   forth:    { view: 'none' },
 };
 
@@ -66,7 +69,8 @@ const arena = stage.querySelector('.arena'), game = arena ? createGame(arena) : 
 root.classList.add('js');
 const snaps = scrolly.appendChild(Object.assign(document.createElement('div'), { className: 'snaps' }));
 for (const s of steps) {
-  const len = s.textContent.trim().length;
+  const staged = [...s.querySelectorAll('[data-stage]')];      // a step whose line changes: size it for the longest one
+  const len = staged.length ? Math.max(...staged.map(p => p.textContent.trim().length)) : s.textContent.trim().length;
   if (len > 90) s.classList.add('long');
   if (len > 170) s.classList.add('xlong');
   snaps.append(Object.assign(document.createElement('div'), { className: 'snap' }));     // one snap stop per step
@@ -116,7 +120,10 @@ function setActive(i) {
   const apply = () => {
     stage.dataset.view = scene.view;
     stage.classList.toggle('with-chart', !!scene.chart);
-    if (scene.game) game?.set({ ...scene.game, hulls: scene.game.hulls.map(gameHull) });
+    if (scene.game) {
+      const step = steps[active];                          // a guided game picks which of the step's lines is showing
+      game?.set({ ...scene.game, hulls: scene.game.hulls.map(gameHull), onStage: key => { for (const p of step.querySelectorAll('[data-stage]')) p.classList.toggle('cur', p.dataset.stage === key); } });
+    }
     else game?.stop();
   };
   if (still.matches) {
@@ -249,7 +256,7 @@ function render() {
       capsize: scene.chart.length === 1 && grow >= 1 && swept ? capsizeAngle(curveOf(lastKey, xm)) : null,
       zones: scene.zones && swept, marks: grow >= 1 ? scene.marks : null,
       full: !!scene.deriv, floor: xm > 90 ? 1.25 : null, ylabel: scene.deriv ? 'change in righting arm (cm per degree)' : undefined,
-      legend: plot ? scene.chart.map(k => ({ color: HULLS[k], label: LABELS[k] + (scene.scores && best[k] != null ? ` · ${best[k]}` : '') })) : null,
+      legend: plot ? scene.chart.map(k => ({ color: HULLS[k], label: LABELS[k] + (scene.scores && survived[k] ? ` · ${survived[k]} ✓` : '') })) : null,
     });
   }
 }
