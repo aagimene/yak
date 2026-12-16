@@ -19,6 +19,9 @@ chunked, prioritised and confirmed by the owner.
   - "If the righting arm is positive, the buoyancy vector is pushing the kayak back toward upright. If it is negative, it's pushing towards capsize."
   - "If it's pushing back towards upright, the kayak is stable."
 - Open questions on the new stability script, waiting for the owner:
+  - "and find two points: the center of buoyancy…" now comes after the slide that already draws and names both centers.
+  - The speech bubble is on the first capsize only (the log); later capsizes have the sad face and splash without it.
+  - Area under each curve is labelled in cm·° (my unit label).
   - "Righting arm" is no longer defined in words before the plot step uses it (only the label on the diagram).
   - "Pushing up from the side tilted downwards / upwards": buoyancy is on the low side in both diagrams; what differs is which side of the centre of gravity it is on.
   - Game tuning is untested by a human: constants are in `P` in `kayak/assets/balance.js`.
@@ -49,3 +52,6 @@ chunked, prioritised and confirmed by the owner.
 | Stability explainer: new opening (definition, log, two forces, weight squares, buoyancy ducks) | 2026-12-15 |
 | Stability explainer rewritten after the buoyancy step: righting / capsizing slides, labelled plot, "ideal curve" ending, perfectly stable paddler in waves, balancing game, slope chart, low-slope hull | 2026-12-16 |
 | Interactive demo: beam waves and "play the game" on the shape being edited | 2026-12-16 |
+| Stability explainer: boxes and ducks stay and tilt with the kayak (ducks slide over), centers drawn before tilting, new "floating / aligned" slide, growing force arrows | 2026-12-16 |
+| Stability explainer: paddler faces, splash, speech bubble; first chart runs to 180° and can be dragged; splash icon at zero righting arm | 2026-12-16 |
+| Stability explainer: recreational and K1 notes; peak, area and peak-angle comparison slides; title "A floating shape, that doesn't flip over"; "the simplest way to define a kayak" | 2026-12-16 |

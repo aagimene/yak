@@ -5,7 +5,7 @@ import { section } from './hydro.js';
 
 export const SHAPES = {
   log:  { b: 0.20, d: 0.20, e: 1.0,  top: 1, kg: 0.32, A: 0.075 },
-  boat: { b: 0.27, d: 0.30, e: 1.0,  top: 0, kg: 0.30, A: 0.060 },
+  boat: { b: 0.27, d: 0.30, e: 1.0,  top: 0, kg: 0.22, A: 0.060 },
   half: { b: 0.27, d: 0.27, e: 1.0,  top: 0, kg: 0.30, A: 0.032 },
   tall: { b: 0.27, d: 0.27, e: 1.0,  top: 0, kg: 0.46, A: 0.032 },
   flat: { b: 0.34, d: 0.20, e: 0.5,  top: 0, kg: 0.30, A: 0.032 },

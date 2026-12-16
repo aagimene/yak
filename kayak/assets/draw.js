@@ -15,6 +15,17 @@ export function arrow(a, b, color, w = 4) {
   return line(a, base, `stroke="${color}" stroke-width="${w}" stroke-linecap="round"`) + `<path d="${poly(head)}" fill="${color}"/>`;
 }
 
+/** A little splash: strokes and droplets fanning up from (x, y). k scales it. */
+export function splash(x, y, k = 1, color = '#3f8fc4') {
+  let s = '';
+  for (const [deg, len] of [[-64, 18], [-33, 28], [0, 34], [33, 28], [64, 18]]) {
+    const r = (deg * Math.PI) / 180, sx = Math.sin(r), cy = -Math.cos(r), at = d => [x + sx * d * k, y + cy * d * k];
+    s += line(at(8), at(8 + len), `stroke="${color}" stroke-width="${n1(Math.max(2, 5 * k))}" stroke-linecap="round"`) +
+      `<circle cx="${n1(at(len + 19)[0])}" cy="${n1(at(len + 19)[1])}" r="${n1(Math.max(1.5, 3.4 * k))}" fill="${color}"/>`;
+  }
+  return s;
+}
+
 /** Curved arrow showing which way the hull will turn next. dir > 0: clockwise on screen. */
 function curl([cx, cy], dir, color) {
   const r = 30, pts = [];
@@ -32,7 +43,8 @@ function curl([cx, cy], dir, color) {
  *    seat (body z of the paddler's hips), color, and 0..1 opacities:
  *    paddler, legs, vec (B, G and their arrows), arm (righting arm), curl.
  *    cells: the hull shell and the paddler as squares, each with a down arrow (weight).
- *    ducks: the submerged area as rubber ducks, each with an up arrow (buoyancy).
+ *    ducks: the submerged area as rubber ducks, each with an up arrow (buoyancy). The same ducks
+ *    as upright, shifted to fill the submerged area at this tilt, so they slide over as the hull turns.
  *    cell: size of a square or duck in metres (default 0.06).
  *    calloutAt [x, y]: where the "righting arm" caption sits (an arrow runs from it to the arm);
  *    label (bool) appends the arm's length to that caption.
@@ -43,7 +55,8 @@ export function sectionSVG(o) {
   const body = q => X(rotate(q, o.heel));
   const inv = ([sx, sy]) => rotate([(sx - o.cx) / o.S, (o.wy - sy) / o.S + fl.h], -o.heel);
   const color = o.color ?? INK;
-  let s = '';
+  let s = '', tiltDeg = Math.abs((((o.heel * 180) / Math.PI) % 360 + 540) % 360 - 180);
+  const under = tiltDeg > 90;                              // the paddler's head is under water
 
   if (o.paddler > 0.01) {
     const z = o.seat, st = `stroke="${INK}" stroke-width="5" stroke-linecap="round" fill="none"`;
@@ -54,7 +67,11 @@ export function sectionSVG(o) {
     s += line(body([0, z + 0.44]), body([0.2, z + 0.3]), st) + line(body([0, z + 0.44]), body([-0.2, z + 0.3]), st);
     s += line(body([-0.6, z + 0.3]), body([0.6, z + 0.3]), `stroke="${INK}" stroke-width="3" stroke-linecap="round"`);
     for (const sg of [-1, 1]) s += line(body([sg * 0.5, z + 0.3]), body([sg * 0.62, z + 0.3]), `stroke="${INK}" stroke-width="11" stroke-linecap="round"`);
-    s += `<circle cx="${n1(head[0])}" cy="${n1(head[1])}" r="${n1(0.085 * o.S)}" fill="#fff" stroke="${INK}" stroke-width="5"/></g>`;
+    s += `<circle cx="${n1(head[0])}" cy="${n1(head[1])}" r="${n1(0.085 * o.S)}" fill="#fff" stroke="${INK}" stroke-width="5"/>`;
+    // A face: happy the right way up, sad once the head is under water.
+    const eye = y => { const q = body([y, z + 0.618]); return `<circle cx="${n1(q[0])}" cy="${n1(q[1])}" r="${n1(0.011 * o.S)}" fill="${INK}"/>`; };
+    const m = under ? [z + 0.557, z + 0.592] : [z + 0.578, z + 0.543], a = body([-0.036, m[0]]), c = body([0, m[1]]), b = body([0.036, m[0]]);
+    s += eye(-0.03) + eye(0.03) + `<path d="M${n1(a[0])} ${n1(a[1])}Q${n1(c[0])} ${n1(c[1])} ${n1(b[0])} ${n1(b[1])}" fill="none" stroke="${INK}" stroke-width="${n1(Math.max(2, 0.008 * o.S))}" stroke-linecap="round"/></g>`;
   }
 
   s += `<path d="${poly(fl.poly.map(X))}" fill="#fff"/>`;
@@ -91,10 +108,21 @@ export function sectionSVG(o) {
       s += '</g>';
     }
     if (o.ducks > 0.01) {
-      const u = c * o.S;
+      const u = c * o.S, up = o.solve ? o.solve(0) : float(o.poly, o.A, o.kg, 0);
+      const chord = (pts, z) => {                          // left and right edge of a polygon at height z
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const a = pts[j], b = pts[i];
+          if ((a[1] > z) !== (b[1] > z)) { const y = a[0] + ((z - a[1]) * (b[0] - a[0])) / (b[1] - a[1]); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+        }
+        return [lo, hi];
+      };
+      const low = pts => pts.reduce((m, q) => Math.min(m, q[1]), Infinity), z0 = low(up.wet), z1 = low(fl.wet);
       s += `<g opacity="${o.ducks.toFixed(2)}">`;
-      for (const [y, zz] of grid(c, -0.6, 0.6, -0.3, fl.h, (y, q) => inside(fl.wet, [y + c / 2, q + c / 2]) && q + c * 0.8 < fl.h)) {
-        const [x, yy] = X([y + c / 2, zz + c / 2]);
+      for (const [y, zz] of grid(c, -0.6, 0.6, -0.3, up.h, (y, q) => inside(up.wet, [y + c / 2, q + c / 2]) && q + c * 0.8 < up.h)) {
+        const zc = zz + c / 2, [l0, r0] = chord(up.wet, zc), zn = z1 + ((zc - z0) / (up.h - z0)) * (fl.h - z1), [l1, r1] = chord(fl.wet, zn);
+        if (!isFinite(l1) || !isFinite(l0)) continue;
+        const [x, yy] = X([l1 + ((y + c / 2 - l0) / (r0 - l0)) * (r1 - l1), zn]);
         s += `<ellipse cx="${n1(x + u * 0.08)}" cy="${n1(yy + u * 0.16)}" rx="${n1(u * 0.36)}" ry="${n1(u * 0.25)}" fill="#F6C945" stroke="#8a6a00" stroke-width="1.2"/>` +
           `<circle cx="${n1(x + u * 0.24)}" cy="${n1(yy - u * 0.12)}" r="${n1(u * 0.19)}" fill="#F6C945" stroke="#8a6a00" stroke-width="1.2"/>` +
           `<path d="M${n1(x + u * 0.41)} ${n1(yy - u * 0.14)}l${n1(u * 0.14)} ${n1(u * 0.05)}l${n1(-u * 0.14)} ${n1(u * 0.07)}Z" fill="#E8722A"/>` +
@@ -119,10 +147,15 @@ export function sectionSVG(o) {
     s += '</g>';
   }
   if (o.vec > 0.01) {
-    s += `<g opacity="${o.vec.toFixed(2)}">` + arrow(G, [G[0], G[1] + 84], INK) + arrow(B, [B[0], B[1] - 84], tone) +
+    const len = 84 * Math.min(1, o.vec);                  // the arrows grow from their point outwards
+    s += `<g opacity="${Math.min(1, o.vec * 2.5).toFixed(2)}">` + arrow(G, [G[0], G[1] + len], INK) + arrow(B, [B[0], B[1] - len], tone) +
       `<circle cx="${n1(G[0])}" cy="${n1(G[1])}" r="8" fill="${INK}"/><circle cx="${n1(B[0])}" cy="${n1(B[1])}" r="8" fill="${tone}"/>` +
       `<text x="${n1(G[0] - 16)}" y="${n1(G[1] + 6)}" text-anchor="end" class="sym" fill="${INK}">G</text>` +
       `<text x="${n1(B[0] + 16)}" y="${n1(B[1] + 8)}" class="sym" fill="${tone}">B</text></g>`;
+  }
+  if (o.paddler > 0.01) {                                // the splash as the paddler goes in (or comes out)
+    const k = Math.max(0, 1 - Math.abs(tiltDeg - 100) / 50);
+    if (k > 0.02) s += `<g opacity="${Math.min(1, k * 1.6).toFixed(2)}">${splash(body([0, o.seat + 0.6])[0], o.wy, (o.S / 400) * (0.7 + 1.1 * k))}</g>`;
   }
   if (o.curl > 0.01 && Math.abs(fl.gz) > 1e-4) {
     s += `<g opacity="${o.curl.toFixed(2)}">${curl(o.curlAt, fl.gz >= 0 ? -1 : 1, tone)}</g>`;
@@ -154,8 +187,9 @@ function runs(pts) {
  * o: curves [{pts:[{deg,gz}], color, width, signed}], xmax, H (default 400),
  *    heel (deg|null, marker on the last curve), reveal (deg|null: draw the last curve only up to here),
  *    capsize (deg|null). zones: name the positive and negative parts of a signed curve.
- *    marks: 'capsize' | 'peak' puts a labelled dot on every curve. legend: [{label, color}].
- *    full: fit negative values too. ylabel: y-axis title. revealAll: `reveal` applies to every curve.
+ *    marks: 'capsize' | 'peak' | 'peakAngle' labels every curve; 'area' shades and totals the area under its positive part (cm x degrees).
+ *    pulse: a pulsing ring on the heel marker (it can be dragged). legend: [{label, color}].
+ *    full: fit negative values too. floor: how far below zero the plot reaches, as a share of the peak (default 0.45). ylabel: y-axis title. revealAll: `reveal` applies to every curve.
  *    A signed curve is drawn in the restoring colour where the arm is
  *    positive and the capsizing colour where it is negative, matching the arm in the hull diagram.
  */
@@ -164,7 +198,7 @@ export function chartSVG(o) {
   let top = 0.001, low = 0;
   for (const c of o.curves) for (const p of c.pts) if (p.deg <= xmax) { top = Math.max(top, p.gz); low = Math.min(low, p.gz); }
   top *= 1.18;
-  const bot = o.full ? Math.min(low * 1.1, -0.1 * top) : -0.45 * top;
+  const bot = o.full ? Math.min(low * 1.1, -0.1 * top) : -(o.floor ?? 0.45) * top;
   const x = deg => L + ((R - L) * deg) / xmax, y = gz => Bm - ((Bm - T) * (gz - bot)) / (top - bot);
   let s = '';
   const stepCm = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find(v => ((o.full ? top - bot : top) * 100) / v <= (o.full ? 9 : 6)) ?? 50;
@@ -204,6 +238,19 @@ export function chartSVG(o) {
       const ca = capsizeAngle(c.pts);
       if (ca > 0 && ca <= xmax) s += `<circle cx="${n1(x(ca))}" cy="${n1(y(0))}" r="9" fill="${c.color}" stroke="#fff" stroke-width="2"/>` +
         `<text x="${n1(x(ca))}" y="${n1(y(0) + 34 + ci * 25)}" text-anchor="middle" class="num" fill="${c.color}">${Math.round(ca)}°</text>`;
+    } else if (o.marks === 'area' || o.marks === 'peakAngle') {
+      const m = pts.reduce((q, p) => (p.gz > q.gz ? p : q));
+      if (o.marks === 'area') {
+        const pos = runs(pts).filter(r => r.pos).flatMap(r => r.pts);
+        let area = 0;
+        for (let i = 1; i < pos.length; i++) area += ((pos[i].gz + pos[i - 1].gz) / 2) * 100 * (pos[i].deg - pos[i - 1].deg);
+        s += `<path d="${path(pos)}L${n1(x(pos[pos.length - 1].deg))} ${n1(y(0))}L${n1(x(pos[0].deg))} ${n1(y(0))}Z" fill="${c.color}" opacity="0.2"/>` +
+          `<text x="${n1(x(m.deg) + 10)}" y="${n1(y(m.gz) - 10)}" class="num" fill="${c.color}">${Math.round(area)} cm·°</text>`;
+      } else {
+        s += `<line x1="${n1(x(m.deg))}" x2="${n1(x(m.deg))}" y1="${n1(y(m.gz))}" y2="${n1(y(0))}" stroke="${c.color}" stroke-width="2.5" stroke-dasharray="6 5"/>` +
+          `<circle cx="${n1(x(m.deg))}" cy="${n1(y(m.gz))}" r="9" fill="${c.color}" stroke="#fff" stroke-width="2"/>` +
+          `<text x="${n1(x(m.deg))}" y="${n1(y(0) + 34 + ci * 25)}" text-anchor="middle" class="num" fill="${c.color}">${Math.round(m.deg)}°</text>`;
+      }
     } else if (o.marks === 'peak') {
       const m = pts.reduce((q, p) => (p.gz > q.gz ? p : q));
       s += `<circle cx="${n1(x(m.deg))}" cy="${n1(y(m.gz))}" r="9" fill="${c.color}" stroke="#fff" stroke-width="2"/>` +
@@ -212,6 +259,7 @@ export function chartSVG(o) {
   });
   (o.legend ?? []).forEach((l, i) => { s += `<text x="${R - 2}" y="${T + 14 + i * 23}" text-anchor="end" class="leg" fill="${l.color}">${l.label}</text>`; });
   if (o.capsize != null && o.capsize > 0 && o.capsize <= xmax) {
+    s += splash(x(o.capsize), y(0) - 2, 0.5);
     s += `<line x1="${n1(x(o.capsize))}" x2="${n1(x(o.capsize))}" y1="${T}" y2="${Bm}" stroke="${CAPSIZE}" stroke-width="2" stroke-dasharray="6 5"/>` +
       `<text x="${n1(x(o.capsize) + (o.capsize > xmax * 0.84 ? -8 : 8))}" y="${T + 16}" text-anchor="${o.capsize > xmax * 0.84 ? 'end' : 'start'}" class="num" fill="${CAPSIZE}">${Math.round(o.capsize)}°</text>`;
   }
@@ -219,6 +267,7 @@ export function chartSVG(o) {
     const c = o.curves[o.curves.length - 1], h = Math.max(0, Math.min(o.heel, xmax)), i = Math.min(c.pts.length - 2, Math.floor(h / (c.pts[1].deg - c.pts[0].deg)));
     const a = c.pts[i], b = c.pts[i + 1], gz = a.gz + ((b.gz - a.gz) * (h - a.deg)) / (b.deg - a.deg);
     const col = c.signed ? (gz >= 0 ? RESTORE : CAPSIZE) : c.color;
+    if (o.pulse) s += `<circle class="pulse" cx="${n1(x(h))}" cy="${n1(Math.min(Bm, y(gz)))}" r="9" stroke="${col}"/>`;
     s += `<circle cx="${n1(x(h))}" cy="${n1(Math.min(Bm, y(gz)))}" r="9" fill="#fff" stroke="${col}" stroke-width="4"/>`;
   }
   return s;

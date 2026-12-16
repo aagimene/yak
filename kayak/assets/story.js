@@ -7,7 +7,7 @@ import { SHAPES, LABELS, hullPoly } from './shapes.js';
 import { createGame, best } from './game.js';
 
 const XMAX = 90, RAD = Math.PI / 180;
-const curveOf = (() => { const m = {}; return k => (m[k] ??= gzCurve(hullPoly(k), SHAPES[k].A, SHAPES[k].kg, XMAX)); })();
+const curveOf = (() => { const m = {}; return (k, xmax = XMAX) => (m[k + xmax] ??= gzCurve(hullPoly(k), SHAPES[k].A, SHAPES[k].kg, xmax)); })();
 const hullCurve = k => ({ pts: curveOf(k), color: HULLS[k] });
 // Rate of change of the righting arm, per degree of tilt (central differences).
 const slopeOf = (() => { const m = {}; return k => (m[k] ??= curveOf(k).map((p, i, a) => { const u = a[Math.max(0, i - 1)], v = a[Math.min(a.length - 1, i + 1)]; return { deg: p.deg, gz: (v.gz - u.gz) / (v.deg - u.deg) }; })); })();
@@ -21,16 +21,18 @@ const SCENES = {
   solid:    { view: 'wire' },
   float:    { view: 'wire', wet: true },
   log:      { view: 'log' },
-  rolls:    { view: 'section', shape: 'log', paddler: 1, legs: 1, anim: 'capsize' },
+  rolls:    { view: 'section', shape: 'log', paddler: 1, legs: 1, anim: 'capsize', bubble: true },
   why:      { view: 'section', shape: 'log', paddler: 1, legs: 1, anim: 'wobble' },
   forces:   { view: 'section', shape: 'boat', S: 540, paddler: 1, forces: 1 },
   gravity:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 1 },
-  buoyancy: { view: 'section', shape: 'boat', S: 760, paddler: 0.15, cells: 0.3, ducks: 1 },
-  tip:      { view: 'section', shape: 'flat', paddler: 1, heel: 18 },
-  vectors:  { view: 'section', shape: 'flat', S: 430, cell: 0.05, paddler: 0.12, heel: 18, cells: 0.55, ducks: 0.9, vec: 1 },
-  righting: { view: 'section', shape: 'flat', paddler: 0.25, heel: 18, vec: 1, arm: 1, curl: 1 },
-  capsizing:{ view: 'section', shape: 'tall', paddler: 0.25, heel: 18, vec: 1, arm: 1, curl: 1, anim: 'capsize', wait: 2.4 },
-  chart:    { view: 'section', shape: 'flat', paddler: 0.25, vec: 1, arm: 1, anim: 'sweep', chart: ['flat'], zones: true },
+  buoyancy: { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 1, ducks: 1 },
+  aligned:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, vecMs: 1100 },
+  tip:      { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 18, heelMs: 1900 },
+  vectors:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 18, heelMs: 1900 },
+  righting: { view: 'section', shape: 'flat', paddler: 0.6, heel: 18, vec: 1, arm: 1, curl: 1 },
+  capsizing:{ view: 'section', shape: 'tall', paddler: 0.6, heel: 18, vec: 1, arm: 1, curl: 1, anim: 'capsize', wait: 2.4 },
+  // The first chart: sweeps once to upside down, then the tilt can be dragged on the chart or the hull.
+  chart:    { view: 'section', shape: 'flat', S: 300, paddler: 1, vec: 1, arm: 1, anim: 'sweep', chart: ['flat'], zones: true, xmax: 180, drag: true },
   profiles: { view: 'multi' },
   rec:      { view: 'section', shape: 'rec', paddler: 1, hull: 'rec', chart: ['rec'] },
   sea:      { view: 'section', shape: 'sea', paddler: 1, hull: 'sea', chart: ['rec', 'sea'] },
@@ -38,7 +40,9 @@ const SCENES = {
   all:      { view: 'multi', chart: ['rec', 'sea', 'k1'] },
   ideal:    { view: 'multi', chart: ['rec', 'sea', 'k1'] },
   farthest: { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'capsize' },
-  highest:  { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'peak' },
+  peak:     { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'peak' },
+  highest:  { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'area' },
+  early:    { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'peakAngle' },
   depends:  { view: 'none' },
   waves:    { view: 'game', game: { auto: true, hulls: ['sea'], wave: 'medium' } },
   turn:     { view: 'game', game: { hulls: FOUR, select: 'sea', wave: 'medium' } },
@@ -81,6 +85,7 @@ let active = -1, scene = SCENES.title, cur = target(SCENES.why), tgt = { ...cur 
 let queue = [];          // stages still to play: [{ keys, ms }]
 let stageRun = null;     // the stage playing now: { keys, ms, t0, from }
 let animT0 = null;       // when the scene's own animation (capsize, sweep ...) started; null = not yet
+let userHeel = null;     // the tilt the reader dragged to on a `drag` scene
 let cycleAt = 0, cycleI = 0, grow = 1, growT0 = null, token = 0, raf = 0, visible = true;
 
 /** Stages from `cur` to `to`: overlays leave, the hull turns, the shape morphs, the paddler changes, overlays arrive one by one. */
@@ -88,10 +93,10 @@ function plan(to) {
   const moved = k => Math.abs(to[k] - cur[k]) > 1e-4, out = [];
   const add = (keys, ms) => { keys = keys.filter(moved); if (keys.length) out.push({ keys, ms }); };
   add(OVERLAYS.filter(k => to[k] < cur[k]), 260);
-  add(['heel'], 520);
+  add(['heel'], scene.heelMs ?? 520);
   add(FORM, 650);
   add(['paddler', 'legs'], 320);
-  for (const k of OVERLAYS) if (to[k] > cur[k]) add([k], 340);
+  for (const k of OVERLAYS) if (to[k] > cur[k]) add([k], k === 'vec' ? scene.vecMs ?? 340 : 340);
   return out;
 }
 
@@ -102,7 +107,8 @@ function setActive(i) {
   steps.forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; });
   scene = SCENES[steps[i].dataset.scene] ?? SCENES.title;
   tgt = target(scene);
-  animT0 = null; growT0 = null; cycleI = 0;
+  animT0 = null; growT0 = null; cycleI = 0; userHeel = null;
+  stage.classList.toggle('drag', !!scene.drag);
   stage.classList.toggle('dark', !!scene.dark);
   stage.classList.toggle('centered', scene.view === 'none');
   stage.classList.toggle('wet', !!scene.wet);
@@ -185,13 +191,14 @@ function frame(now) {
         cur.heel = 4 * Math.sin(t * 2.2);
         busy = true;
       } else if (scene.anim === 'sweep') {
-        cur.heel = Math.min(XMAX, (t / 8) * XMAX);
+        const xm = scene.xmax ?? XMAX;
+        cur.heel = userHeel ?? Math.min(xm, (t / (xm > 90 ? 11 : 8)) * xm);
         grow = 1;
-        busy = cur.heel < XMAX;
+        busy = userHeel == null && cur.heel < xm;
       }
     }
   } else if (scene.anim === 'capsize') cur.heel = 180;
-  else if (scene.anim === 'sweep') cur.heel = 24;
+  else if (scene.anim === 'sweep') cur.heel = userHeel ?? 24;
   if (!scene.cycle) cycleAt = 0;
 
   render();
@@ -217,6 +224,11 @@ function render() {
       extra = `<g opacity="${cur.forces.toFixed(2)}">` + arrow(chest, deck, INK, 12) +
         arrow([keel[0], keel[1] + 190], [keel[0], keel[1] + 16], RESTORE, 12) + '</g>';
     }
+    if (scene.bubble && cur.heel > 176) {                 // what the capsized paddler has to say
+      const [hx, hy] = out.body([0, seat + 0.6]), bx = hx + 62, by = hy - 150, lines = ['technically, this frown', 'is upside down and', 'therefore a smile'];
+      extra += `<path d="M${bx} ${by}h300a16 16 0 0 1 16 16v82a16 16 0 0 1 -16 16h-262l-28 30l4 -30h-14a16 16 0 0 1 -16 -16v-82a16 16 0 0 1 16 -16z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+        lines.map((l, i) => `<text x="${bx + 150}" y="${by + 38 + i * 30}" text-anchor="middle" class="say">${l}</text>`).join('');
+    }
     secG.innerHTML = water() + out.svg + extra;
   } else if (scene.view === 'multi') {
     secG.innerHTML = water() + ['rec', 'sea', 'k1'].map((k, i) => sectionSVG({
@@ -225,16 +237,16 @@ function render() {
     }).svg).join('');
   }
   if (scene.chart && chartSvg) {
-    const sweep = scene.anim === 'sweep', moving = sweep && animT0 != null && !still.matches, plot = scene.view === 'plot';
-    const curves = scene.chart.map(k => (HULLS[k] ? { pts: scene.deriv ? slopeOf(k) : curveOf(k), color: HULLS[k], width: plot ? 3.5 : 4 } : { pts: curveOf(k), color: INK, signed: true }));
-    const lastKey = scene.chart[scene.chart.length - 1], swept = !moving || cur.heel >= XMAX - 0.5;
+    const sweep = scene.anim === 'sweep', xm = scene.xmax ?? XMAX, moving = sweep && animT0 != null && !still.matches && userHeel == null, plot = scene.view === 'plot';
+    const curves = scene.chart.map(k => (HULLS[k] ? { pts: scene.deriv ? slopeOf(k) : curveOf(k), color: HULLS[k], width: plot ? 3.5 : 4 } : { pts: curveOf(k, xm), color: INK, signed: true }));
+    const lastKey = scene.chart[scene.chart.length - 1], swept = !moving || cur.heel >= xm - 0.5;
     chartSvg.innerHTML = chartSVG({
-      curves, xmax: XMAX,
-      heel: sweep ? cur.heel : null,
+      curves, xmax: xm,
+      heel: sweep ? cur.heel : null, pulse: scene.drag && swept && userHeel == null,
       reveal: moving ? cur.heel : grow < 1 ? grow * XMAX : null, revealAll: plot,
-      capsize: scene.chart.length === 1 && grow >= 1 && swept ? capsizeAngle(curveOf(lastKey)) : null,
+      capsize: scene.chart.length === 1 && grow >= 1 && swept ? capsizeAngle(curveOf(lastKey, xm)) : null,
       zones: scene.zones && swept, marks: grow >= 1 ? scene.marks : null,
-      full: !!scene.deriv, ylabel: scene.deriv ? 'change in righting arm (cm per degree)' : undefined,
+      full: !!scene.deriv, floor: xm > 90 ? 1.25 : null, ylabel: scene.deriv ? 'change in righting arm (cm per degree)' : undefined,
       legend: plot ? scene.chart.map(k => ({ color: HULLS[k], label: LABELS[k] + (scene.scores && best[k] != null ? ` · ${best[k]}` : '') })) : null,
     });
   }
@@ -257,6 +269,21 @@ function drawWire(g) {
   for (const t of [Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4]) s += `<path d="${d(xs.map(x => pt(x, t)))}" class="wire thin"/>`;
   for (const t of [0, Math.PI]) s += `<path d="${d(xs.map(x => pt(x, t)))}" class="wire"/>`;
   g.innerHTML = s;
+}
+
+// On a `drag` scene the tilt follows a sideways drag, on the chart (to that angle) or on the hull (relative).
+let dragFrom = null;
+function dragTo(e, el) {
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(el.getScreenCTM().inverse()), xm = scene.xmax ?? XMAX;
+  if (el === chartSvg) userHeel = Math.max(0, Math.min(xm, ((p.x - 62) / 438) * xm));
+  else { dragFrom ??= { x: p.x, heel: cur.heel }; userHeel = Math.max(0, Math.min(xm, dragFrom.heel + (p.x - dragFrom.x) * 0.45)); }
+  kick();
+}
+for (const el of [chartSvg, hullSvg]) {
+  if (!el) continue;
+  el.addEventListener('pointerdown', e => { if (!scene.drag) return; dragFrom = null; el.setPointerCapture(e.pointerId); el.dataset.held = 1; dragTo(e, el); });
+  el.addEventListener('pointermove', e => { if (scene.drag && el.dataset.held) dragTo(e, el); });
+  for (const type of ['pointerup', 'pointercancel']) el.addEventListener(type, () => { delete el.dataset.held; });
 }
 
 // Wheel and keys move exactly one step per gesture. (Touch is handled by CSS scroll snap.)
