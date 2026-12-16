@@ -31,6 +31,16 @@ chunked, prioritised and confirmed by the owner.
   - "Righting arm" is no longer defined in words before the plot step uses it (only the label on the diagram).
   - "Pushing up from the side tilted downwards / upwards": buoyancy is on the low side in both diagrams; what differs is which side of the centre of gravity it is on.
 
+- 2026-12-16 primary/secondary update, open questions for the owner:
+  - The new section sits after the "lowest rate of change" game and before the challenge slides (placement chosen by Claude).
+  - The first paragraph was split into three slides; the trailing comma on the wind-chop line was dropped; "which bulk" read as "which hull".
+  - Labels chosen by Claude: "flat bottom", "chines", "deep vee keel", "wind chop", "ocean swell", "wave face", "current", "standing wave", "primary" / "secondary" on the chart bands.
+  - The flat-bottom, chine and deep-vee sections are Claude's designs. Chine and deep vee are unstable upright and settle at 6-8 degrees.
+  - Model vs script: the swell does not need edging relative to the water (the kayak follows the slope); a flat side current capsizes no hull without input, it only narrows the upstream margin; on the standing wave the recreational kayak rides untouched.
+  - The swell is exaggerated (about 3.6 m high at a 6 s period) so the hills show on screen.
+  - No script lines exist for the two "surf" games beyond their intro slides.
+  - The demo's game still uses the 2D section in 3D mode.
+
 ## Pending
 
 ### Speed chapter (not started)
@@ -59,3 +69,4 @@ chunked, prioritised and confirmed by the owner.
 | Stability explainer: paddler faces, splash, speech bubble; first chart runs to 180° and can be dragged; splash icon at zero righting arm | 2026-12-16 |
 | Stability explainer: recreational and K1 notes; peak, area and peak-angle comparison slides; title "A floating shape, that doesn't flip over"; "the simplest way to define a kayak" | 2026-12-16 |
 | Game rebuilt as a guided walk: three hulls side by side on trochoidal waves (small, medium, large), capsize gauge, no score; erratic hull removed; challenge slides; flat water in the demo | 2026-12-17 |
+| Primary and secondary stability: band diagrams, four-hull gallery that merges into one chart, flat-bottom / chine / deep-vee hulls; new waters (wind chop, ocean swell, wave face, side current, standing wave with sunglasses) in the explainer and the demo | 2026-12-16 |

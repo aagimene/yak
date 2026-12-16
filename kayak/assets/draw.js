@@ -2,7 +2,7 @@
 import { float, rotate, capsizeAngle } from './hydro.js';
 
 export const INK = '#16181d', RESTORE = '#0072B2', CAPSIZE = '#D55E00';
-export const HULLS = { rec: '#7B3FA0', sea: '#B8860B', k1: '#00875F', gentle: '#3D5A80' };
+export const HULLS = { rec: '#7B3FA0', sea: '#B8860B', k1: '#00875F', barge: '#A0522D', chine: '#C2255C', deepv: '#0E7C86', gentle: '#3D5A80' };
 
 const n1 = v => v.toFixed(1);
 const poly = pts => (pts.length ? 'M' + pts.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L') + 'Z' : '');
@@ -42,6 +42,7 @@ function curl([cx, cy], dir, color) {
  * o: poly, A, kg, heel (rad), S (px/m), cx, wy (screen y of the water surface),
  *    seat (body z of the paddler's hips), color, and 0..1 opacities:
  *    paddler, legs, vec (B, G and their arrows), arm (righting arm), curl.
+ *    lean: the paddler's upper body turned at the hips, radians relative to the hull.
  *    cells: the hull shell and the paddler as squares, each with a down arrow (weight).
  *    ducks: the submerged area as rubber ducks, each with an up arrow (buoyancy). The same ducks
  *    as upright, shifted to fill the submerged area at this tilt, so they slide over as the hull turns.
@@ -59,18 +60,20 @@ export function sectionSVG(o) {
   const under = tiltDeg > 90;                              // the paddler's head is under water
 
   if (o.paddler > 0.01) {
-    const z = o.seat, st = `stroke="${INK}" stroke-width="5" stroke-linecap="round" fill="none"`;
-    const head = body([0, z + 0.6]);
+    // pb(y, up): a point of the paddler, y to the side and `up` above the hips, turned at the hips by o.lean.
+    const z = o.seat, st = `stroke="${INK}" stroke-width="5" stroke-linecap="round" fill="none"`, ln = o.lean ?? 0, cl = Math.cos(ln), sl = Math.sin(ln);
+    const pb = (y, up) => body([y * cl + up * sl, z - y * sl + up * cl]);
+    const head = pb(0, 0.6);
     s += `<g opacity="${o.paddler.toFixed(2)}">`;
     if (o.legs > 0.01) s += `<g opacity="${o.legs.toFixed(2)}">` + line(body([0, z]), body([0.21, z - 0.2]), st) + line(body([0, z]), body([-0.21, z - 0.2]), st) + '</g>';
-    s += line(body([0, z]), body([0, z + 0.5]), st);
-    s += line(body([0, z + 0.44]), body([0.2, z + 0.3]), st) + line(body([0, z + 0.44]), body([-0.2, z + 0.3]), st);
-    s += line(body([-0.6, z + 0.3]), body([0.6, z + 0.3]), `stroke="${INK}" stroke-width="3" stroke-linecap="round"`);
-    for (const sg of [-1, 1]) s += line(body([sg * 0.5, z + 0.3]), body([sg * 0.62, z + 0.3]), `stroke="${INK}" stroke-width="11" stroke-linecap="round"`);
+    s += line(pb(0, 0), pb(0, 0.5), st);
+    s += line(pb(0, 0.44), pb(0.2, 0.3), st) + line(pb(0, 0.44), pb(-0.2, 0.3), st);
+    s += line(pb(-0.6, 0.3), pb(0.6, 0.3), `stroke="${INK}" stroke-width="3" stroke-linecap="round"`);
+    for (const sg of [-1, 1]) s += line(pb(sg * 0.5, 0.3), pb(sg * 0.62, 0.3), `stroke="${INK}" stroke-width="11" stroke-linecap="round"`);
     s += `<circle cx="${n1(head[0])}" cy="${n1(head[1])}" r="${n1(0.085 * o.S)}" fill="#fff" stroke="${INK}" stroke-width="5"/>`;
     // A face: happy the right way up, sad once the head is under water.
-    const eye = y => { const q = body([y, z + 0.618]); return `<circle cx="${n1(q[0])}" cy="${n1(q[1])}" r="${n1(0.011 * o.S)}" fill="${INK}"/>`; };
-    const m = under ? [z + 0.557, z + 0.592] : [z + 0.578, z + 0.543], a = body([-0.036, m[0]]), c = body([0, m[1]]), b = body([0.036, m[0]]);
+    const eye = y => { const q = pb(y, 0.618); return `<circle cx="${n1(q[0])}" cy="${n1(q[1])}" r="${n1(0.011 * o.S)}" fill="${INK}"/>`; };
+    const m = under ? [0.557, 0.592] : [0.578, 0.543], a = pb(-0.036, m[0]), c = pb(0, m[1]), b = pb(0.036, m[0]);
     s += eye(-0.03) + eye(0.03) + `<path d="M${n1(a[0])} ${n1(a[1])}Q${n1(c[0])} ${n1(c[1])} ${n1(b[0])} ${n1(b[1])}" fill="none" stroke="${INK}" stroke-width="${n1(Math.max(2, 0.008 * o.S))}" stroke-linecap="round"/></g>`;
   }
 
@@ -188,7 +191,8 @@ function runs(pts) {
  *    heel (deg|null, marker on the last curve), reveal (deg|null: draw the last curve only up to here),
  *    capsize (deg|null). zones: name the positive and negative parts of a signed curve.
  *    marks: 'capsize' | 'peak' | 'peakAngle' labels every curve; 'area' shades and totals the area under its positive part (cm x degrees).
- *    pulse: a pulsing ring on the heel marker (it can be dragged). legend: [{label, color}].
+ *    pulse: a pulsing ring on the heel marker (it can be dragged).
+ *    bands: [{from, to, label, strong}] shaded ranges of tilt with a name. legend: [{label, color}].
  *    full: fit negative values too. floor: how far below zero the plot reaches, as a share of the peak (default 0.45). ylabel: y-axis title. revealAll: `reveal` applies to every curve.
  *    A signed curve is drawn in the restoring colour where the arm is
  *    positive and the capsizing colour where it is negative, matching the arm in the hull diagram.
@@ -210,6 +214,10 @@ export function chartSVG(o) {
   for (let deg = 0; deg <= xmax; deg += xmax > 90 ? 45 : 30) s += `<text x="${n1(x(deg))}" y="${Bm + 24}" text-anchor="middle" class="tick">${deg}°</text>`;
   s += `<text x="${L - 46}" y="${(T + Bm) / 2}" text-anchor="middle" class="axis" transform="rotate(-90 ${L - 46} ${(T + Bm) / 2})">${o.ylabel ?? 'righting arm (cm)'}</text>` +
     `<text x="${(L + R) / 2}" y="${Bm + 46}" text-anchor="middle" class="axis">tilt</text>`;
+  for (const b of o.bands ?? []) {
+    s += `<rect x="${n1(x(b.from))}" y="${T}" width="${n1(x(b.to) - x(b.from))}" height="${Bm - T}" fill="${INK}" opacity="${b.strong ? 0.13 : 0.04}"/>` +
+      `<text x="${n1((x(b.from) + x(b.to)) / 2)}" y="${T + 22}" text-anchor="middle" class="zone" fill="${INK}" opacity="${b.strong ? 1 : 0.3}">${b.label}</text>`;
+  }
   const id = `plot${H}`, path = pts => 'M' + pts.map(p => n1(x(p.deg)) + ' ' + n1(y(p.gz))).join('L');
   s += `<clipPath id="${id}"><rect x="${L}" y="${T - 6}" width="${R - L + 4}" height="${Bm - T + 6}"/></clipPath><g clip-path="url(#${id})">`;
   o.curves.forEach((c, ci) => {

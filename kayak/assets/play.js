@@ -17,10 +17,19 @@ const st = { pts: [], kg: 0.3, A: 0.032, heel: 0, color: INK, mode: '2d', yaw: 0
 
 function load(key) {
   const s = SHAPES[key];
-  st.pts = Array.from({ length: N + 1 }, (_, i) => {
-    const t = (Math.PI / 2) * (1 - i / N);
-    return [s.b * Math.cos(t) ** s.e, s.d * (1 - Math.sin(t) ** s.e)];
-  });
+  if (s.pts) {                                              // a shape given as points: add midpoints to the longest sides until there are N + 1
+    st.pts = s.pts.map(p => [...p]);
+    while (st.pts.length < N + 1) {
+      let at = 1, far = 0;
+      for (let i = 1; i < st.pts.length; i++) { const d = Math.hypot(st.pts[i][0] - st.pts[i - 1][0], st.pts[i][1] - st.pts[i - 1][1]); if (d > far) { far = d; at = i; } }
+      st.pts.splice(at, 0, [(st.pts[at][0] + st.pts[at - 1][0]) / 2, (st.pts[at][1] + st.pts[at - 1][1]) / 2]);
+    }
+  } else {
+    st.pts = Array.from({ length: N + 1 }, (_, i) => {
+      const t = (Math.PI / 2) * (1 - i / N);
+      return [s.b * Math.cos(t) ** s.e, s.d * (1 - Math.sin(t) ** s.e)];
+    });
+  }
   st.pts[0] = [0, 0];
   Object.assign(st, { kg: s.kg, A: s.A, color: HULLS[key] ?? INK });
   for (const b of el.querySelectorAll('[data-shape]')) b.setAttribute('aria-pressed', b.dataset.shape === key);
@@ -125,4 +134,4 @@ view3d.addEventListener('pointermove', e => { if (turn) { st.yaw = turn.yaw + (e
 for (const type of ['pointerup', 'pointercancel']) view3d.addEventListener(type, () => { turn = null; });
 for (const b of el.querySelectorAll('[data-shape]')) b.addEventListener('click', () => load(b.dataset.shape));
 load('sea');
-game.set({ hulls: [{ key: 'custom', label: '', color: INK, make: () => ({ poly: polygon(), A: st.A, kg: st.kg, color: st.color }) }], waves: ['flat', 'small', 'medium', 'large'], wave: 'small' });
+game.set({ hulls: [{ key: 'custom', label: '', color: INK, make: () => ({ poly: polygon(), A: st.A, kg: st.kg, color: st.color }) }], waters: ['flat', 'small', 'medium', 'large', 'chop', 'swell', 'face', 'current', 'surf'], water: 'small' });

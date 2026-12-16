@@ -13,6 +13,7 @@ const hullCurve = k => ({ pts: curveOf(k), color: HULLS[k] });
 const slopeOf = (() => { const m = {}; return k => (m[k] ??= curveOf(k).map((p, i, a) => { const u = a[Math.max(0, i - 1)], v = a[Math.min(a.length - 1, i + 1)]; return { deg: p.deg, gz: (v.gz - u.gz) / (v.deg - u.deg) }; })); })();
 const gameHull = k => ({ key: k, label: LABELS[k], color: HULLS[k], poly: hullPoly(k), A: SHAPES[k].A, kg: SHAPES[k].kg });
 const THREE = ['rec', 'sea', 'k1'], SIZES = ['small', 'medium', 'large'];
+const TRIO = ['rec', 'chine', 'deepv'], GALLERY = ['rec', 'barge', 'chine', 'deepv'];      // primary and secondary stability
 
 // view: which drawing is on stage. Everything else only applies to view 'section'.
 const SCENES = {
@@ -44,12 +45,26 @@ const SCENES = {
   highest:  { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'area' },
   early:    { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'peakAngle' },
   depends:  { view: 'none' },
-  waves:    { view: 'game', game: { auto: true, hulls: ['sea'], waves: ['medium'] } },
-  turn:     { view: 'game', game: { guided: true, hulls: THREE, waves: SIZES } },
+  waves:    { view: 'game', game: { auto: true, hulls: ['sea'], water: 'medium' } },
+  turn:     { view: 'game', game: { hulls: THREE, stages: SIZES.flatMap(w => THREE.map(h => ({ water: w, hull: h }))) } },
   quick:    { view: 'plot', chart: THREE },
   slope:    { view: 'plot', chart: THREE, deriv: true },
   did:      { view: 'plot', chart: THREE, deriv: true, scores: true },
-  lowest:   { view: 'game', game: { hulls: ['gentle'], waves: SIZES } },
+  lowest:   { view: 'game', game: { hulls: ['gentle'], waters: SIZES } },
+  // Primary and secondary stability.
+  terms:    { view: 'section', shape: 'sea', hull: 'sea', paddler: 1, chart: ['sea'], bands: 'both' },
+  primary:  { view: 'section', shape: 'sea', hull: 'sea', paddler: 1, chart: ['sea'], bands: 'primary', anim: 'rock', track: true },
+  secondary:{ view: 'section', shape: 'sea', hull: 'sea', paddler: 1, chart: ['sea'], bands: 'secondary', heel: 34, anim: 'edge', track: true },
+  prim:     { view: 'gallery', gp: 1 },
+  sec:      { view: 'gallery', gp: 1, gs: 1 },
+  compare:  { view: 'gallery', gp: 1, gs: 1, merge: 1 },
+  try1:     { view: 'game', game: { hulls: ['rec'], waters: ['flat'] } },
+  again:    { view: 'game', game: { hulls: TRIO, stages: [...TRIO.map(h => ({ water: 'flat', hull: h })), { water: 'chop', hull: null }, { water: 'swell', hull: null }, { water: 'face', hull: null }] } },
+  surfing:  { view: 'none' },
+  side:     { view: 'game', game: { auto: true, hulls: ['rec'], water: 'current' } },
+  butt:     { view: 'game', game: { auto: true, hulls: ['rec'], water: 'current', target: 14 } },
+  tryit:    { view: 'game', game: { hulls: TRIO, waters: ['current'] } },
+  surf:     { view: 'game', game: { hulls: TRIO, waters: ['surf'] } },
   dare:     { view: 'none' },
   hard:     { view: 'none' },
   easy:     { view: 'none' },
@@ -78,11 +93,12 @@ for (const s of steps) {
 if (hullSvg.querySelector('#v-wire')) drawWire(hullSvg.querySelector('#v-wire'));
 
 // Numeric state of the section diagram, and the order its parts change in.
-const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'cells', 'ducks', 'vec', 'arm', 'curl'];
+for (const [name, s] of Object.entries(SCENES)) s.name = name;
+const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'cells', 'ducks', 'vec', 'arm', 'curl', 'gp', 'gs', 'merge'];
 const OVERLAYS = ['forces', 'cells', 'ducks', 'vec', 'arm', 'curl'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S'];
-const target = scene => ({ heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
+const target = scene => ({ gp: 0, gs: 0, merge: 0, heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
 const pick = s => Object.fromEntries(NUM.filter(k => typeof s[k] === 'number').map(k => [k, s[k]]));
-const layoutOf = s => `${s.view}|${s.chart ? 1 : 0}|${s.game ? s.game.hulls.join() + !!s.game.auto : ''}`;
+const layoutOf = s => `${s.view}|${s.chart ? 1 : 0}|${s.game ? s.name : ''}`;
 const ease = u => u * u * (3 - 2 * u);
 
 let active = -1, scene = SCENES.title, cur = target(SCENES.why), tgt = { ...cur };
@@ -99,6 +115,8 @@ function plan(to) {
   add(OVERLAYS.filter(k => to[k] < cur[k]), 260);
   add(['heel'], scene.heelMs ?? 520);
   add(FORM, 650);
+  add(['gp', 'gs'], 450);
+  add(['merge'], 1700);
   add(['paddler', 'legs'], 320);
   for (const k of OVERLAYS) if (to[k] > cur[k]) add([k], k === 'vec' ? scene.vecMs ?? 340 : 340);
   return out;
@@ -122,7 +140,10 @@ function setActive(i) {
     stage.classList.toggle('with-chart', !!scene.chart);
     if (scene.game) {
       const step = steps[active];                          // a guided game picks which of the step's lines is showing
-      game?.set({ ...scene.game, hulls: scene.game.hulls.map(gameHull), onStage: key => { for (const p of step.querySelectorAll('[data-stage]')) p.classList.toggle('cur', p.dataset.stage === key); } });
+      game?.set({ ...scene.game, hulls: scene.game.hulls.map(gameHull), onStage: key => {
+        const ps = [...step.querySelectorAll('[data-stage]')], hit = ps.find(p => p.dataset.stage === key) ?? ps.find(p => p.dataset.stage === key.split('/')[0]);
+        for (const p of ps) p.classList.toggle('cur', p === hit);
+      } });
     }
     else game?.stop();
   };
@@ -194,6 +215,9 @@ function frame(now) {
         const u = Math.min(1, Math.max(0, (t - (scene.wait ?? 0.7)) / 2.8)), from = scene.heel ?? 0;
         cur.heel = from + (180 - from) * ease(u) + (from ? 0 : 3 * Math.sin(t * 5) * (1 - u));
         busy = u < 1;
+      } else if (scene.anim === 'rock' || scene.anim === 'edge') {
+        cur.heel = scene.anim === 'rock' ? 7 * Math.sin(t * 1.6) : 34 + 10 * Math.sin(t * 1.3);
+        busy = true;
       } else if (scene.anim === 'wobble') {
         cur.heel = 4 * Math.sin(t * 2.2);
         busy = true;
@@ -224,6 +248,7 @@ function render() {
       cells: cur.cells, ducks: cur.ducks, cell: scene.cell,
       color: scene.hull ? HULLS[scene.hull] : INK, paddler: cur.paddler, legs: cur.legs,
       vec: cur.vec, arm: cur.arm, curl: cur.curl, curlAt: [700, 90], calloutAt: [150, 150], label: scene.label,
+      lean: scene.anim === 'edge' ? -cur.heel * RAD : 0,          // edging: the hull tilts, the spine stays upright
     });
     let extra = '';
     if (cur.forces > 0.01) {                              // the two forces, drawn apart so they don't overlap
@@ -239,6 +264,8 @@ function render() {
         lines.map((l, i) => `<text x="${bx + 150}" y="${by + 38 + i * 30}" text-anchor="middle" class="say">${l}</text>`).join('');
     }
     secG.innerHTML = water() + out.svg + extra;
+  } else if (scene.view === 'gallery') {
+    secG.innerHTML = gallery();
   } else if (scene.view === 'multi') {
     secG.innerHTML = water() + ['rec', 'sea', 'k1'].map((k, i) => sectionSVG({
       poly: section(SHAPES[k]), A: SHAPES[k].A, kg: SHAPES[k].kg, heel: 0, S: 320, cx: 140 + i * 260, wy: WY,
@@ -251,14 +278,53 @@ function render() {
     const lastKey = scene.chart[scene.chart.length - 1], swept = !moving || cur.heel >= xm - 0.5;
     chartSvg.innerHTML = chartSVG({
       curves, xmax: xm,
-      heel: sweep ? cur.heel : null, pulse: scene.drag && swept && userHeel == null,
+      heel: sweep || scene.track ? Math.abs(cur.heel) : null,
+      bands: scene.bands ? [{ from: 0, to: 12, label: 'primary', strong: scene.bands !== 'secondary' }, { from: 25, to: 55, label: 'secondary', strong: scene.bands !== 'primary' }] : null,
+      pulse: scene.drag && swept && userHeel == null,
       reveal: moving ? cur.heel : grow < 1 ? grow * XMAX : null, revealAll: plot,
       capsize: scene.chart.length === 1 && grow >= 1 && swept ? capsizeAngle(curveOf(lastKey, xm)) : null,
       zones: scene.zones && swept, marks: grow >= 1 ? scene.marks : null,
       full: !!scene.deriv, floor: xm > 90 ? 1.25 : null, ylabel: scene.deriv ? 'change in righting arm (cm per degree)' : undefined,
-      legend: plot ? scene.chart.map(k => ({ color: HULLS[k], label: LABELS[k] + (scene.scores && survived[k] ? ` · ${survived[k]} ✓` : '') })) : null,
+      legend: plot ? scene.chart.map(k => ({ color: HULLS[k], label: LABELS[k] + (scene.scores && SIZES.some(w => survived[k]?.has(w)) ? ` · ${SIZES.filter(w => survived[k].has(w)).pop()} ✓` : '') })) : null,
     });
   }
+}
+
+/**
+ * Four hull sections, each with its own small stability curve, that slide together into one chart
+ * (cur.merge 0 -> 1) with the sections as its legend. All the small charts share one scale, so the
+ * curves only move and grow. cur.gp / cur.gs: opacity of the primary and secondary pairs.
+ */
+function gallery() {
+  const m = cur.merge, mix = (a, b) => a + (b - a) * m, n1 = v => v.toFixed(1);
+  let top = 0;
+  for (const k of GALLERY) for (const p of curveOf(k)) top = Math.max(top, p.gz);
+  top *= 1.12;
+  const bot = -0.3 * top, R = { x0: 290, x1: 770, y0: 70, y1: 520 };
+  let s = '';
+  GALLERY.forEach((k, i) => {
+    const op = i < 2 ? cur.gp : cur.gs, col = HULLS[k], cx0 = 100 + 200 * i;
+    if (op < 0.01) return;
+    const cx = mix(cx0, 95), wy = mix(135, 105 + 125 * i), S = mix(235, 130);
+    const x0 = mix(cx0 - 88, R.x0), x1 = mix(cx0 + 88, R.x1), y0 = mix(240, R.y0), y1 = mix(500, R.y1);
+    const X = deg => x0 + ((x1 - x0) * deg) / XMAX, Y = gz => y1 - ((y1 - y0) * (gz - bot)) / (top - bot);
+    const band = i < 2 ? [0, 12] : [25, 55];
+    s += `<g opacity="${op.toFixed(2)}"><line x1="${n1(cx - 0.48 * S)}" x2="${n1(cx + 0.48 * S)}" y1="${n1(wy)}" y2="${n1(wy)}" class="waterline"/>` +
+      sectionSVG({ poly: hullPoly(k), A: SHAPES[k].A, kg: SHAPES[k].kg, heel: 0, S, cx, wy, seat: 0, color: col, paddler: 0, legs: 0, vec: 0, arm: 0, curl: 0 }).svg +
+      `<text x="${n1(mix(cx0, 95))}" y="${n1(mix(545, wy + 42))}" text-anchor="middle" class="leg" fill="${col}">${LABELS[k]}</text>` +
+      `<rect x="${n1(X(band[0]))}" y="${n1(y0)}" width="${n1(X(band[1]) - X(band[0]))}" height="${n1(y1 - y0)}" fill="${col}" opacity="${(0.14 * (1 - m)).toFixed(3)}"/>` +
+      `<line x1="${n1(x0)}" x2="${n1(x1)}" y1="${n1(Y(0))}" y2="${n1(Y(0))}" stroke="${INK}" stroke-width="2"/><line x1="${n1(x0)}" x2="${n1(x0)}" y1="${n1(y0)}" y2="${n1(y1)}" stroke="${INK}" stroke-width="2"/>` +
+      `<clipPath id="gal${i}"><rect x="${n1(x0)}" y="${n1(y0 - 4)}" width="${n1(x1 - x0 + 4)}" height="${n1(y1 - y0 + 4)}"/></clipPath>` +
+      `<path clip-path="url(#gal${i})" d="M${curveOf(k).map(p => n1(X(p.deg)) + ' ' + n1(Y(p.gz))).join('L')}" fill="none" stroke="${col}" stroke-width="${n1(mix(3, 4))}" stroke-linejoin="round"/></g>`;
+  });
+  if (m > 0.5) {                                           // the shared chart's scale appears once they have met
+    const Y = gz => R.y1 - ((R.y1 - R.y0) * (gz - bot)) / (top - bot), stepCm = [1, 2, 5].find(v => (top * 100) / v <= 6) ?? 10;
+    s += `<g opacity="${((m - 0.5) * 2).toFixed(2)}">`;
+    for (let cm = 0; cm <= top * 100; cm += stepCm) s += `<text x="${R.x0 - 10}" y="${n1(Y(cm / 100) + 6)}" text-anchor="end" class="tick">${cm}</text>`;
+    for (let deg = 0; deg <= XMAX; deg += 30) s += `<text x="${n1(R.x0 + ((R.x1 - R.x0) * deg) / XMAX)}" y="${R.y1 + 26}" text-anchor="middle" class="tick">${deg}°</text>`;
+    s += `<text x="${(R.x0 + R.x1) / 2}" y="${R.y1 + 52}" text-anchor="middle" class="axis">tilt</text><text x="${R.x0 - 48}" y="${(R.y0 + R.y1) / 2}" text-anchor="middle" class="axis" transform="rotate(-90 ${R.x0 - 48} ${(R.y0 + R.y1) / 2})">righting arm (cm)</text></g>`;
+  }
+  return s;
 }
 
 /** Simple 3-D wireframe of a hull, drawn once. */

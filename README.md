@@ -11,8 +11,8 @@
 | `kayak/assets/shapes.js` | The example hull sections. |
 | `kayak/assets/story.js` | Scroll engine and the `SCENES` table (which diagram each step shows). |
 | `kayak/assets/play.js` | The demo. |
-| `kayak/assets/balance.js` | Physics of the balancing game: a section riding a trochoidal (Gerstner) beam wave, with a paddler leaning at the hips; the perfectly stable paddler; capsize limits. All constants are in `P` and `WAVES`. |
-| `kayak/assets/game.js` | The balancing game's UI (A leans left, D leans right): a guided walk through wave sizes and hulls in the explainer, free play in the demo. |
+| `kayak/assets/balance.js` | Physics of the balancing game: one roll equation for a section with a paddler leaning at the hips, on a trochoidal (Gerstner) beam wave, a fixed wave face, a side current (Newtonian impact pressure) or a standing wave with flow up its face; the perfectly stable paddler; capsize limits. All constants are in `P` and `WATER`. |
+| `kayak/assets/game.js` | The balancing game's UI (A leans left, D leans right): guided walks through waters and hulls in the explainer, free play with a water picker in the demo. |
 | `TODO.md` | Feedback, pending work and what is done. |
 
 A new chapter is a new folder under `kayak/` with an explainer and a `demo/`, linked from the landing page.
