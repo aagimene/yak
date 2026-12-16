@@ -1,8 +1,8 @@
 // SVG string builders shared by the story and the playground.
-import { float, rotate } from './hydro.js';
+import { float, rotate, capsizeAngle } from './hydro.js';
 
 export const INK = '#16181d', RESTORE = '#0072B2', CAPSIZE = '#D55E00';
-export const HULLS = { rec: '#7B3FA0', sea: '#B8860B', k1: '#00875F' };
+export const HULLS = { rec: '#7B3FA0', sea: '#B8860B', k1: '#00875F', erratic: '#C2255C', gentle: '#3D5A80' };
 
 const n1 = v => v.toFixed(1);
 const poly = pts => (pts.length ? 'M' + pts.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L') + 'Z' : '');
@@ -32,7 +32,8 @@ function curl([cx, cy], dir, color) {
  *    seat (body z of the paddler's hips), color, and 0..1 opacities:
  *    paddler, legs, vec (B, G and their arrows), arm (righting arm), curl.
  *    cells: the hull shell and the paddler as squares, each with a down arrow (weight).
- *    ducks: the submerged area as rubber ducks, each with an up arrow (buoyancy). Both upright only.
+ *    ducks: the submerged area as rubber ducks, each with an up arrow (buoyancy).
+ *    cell: size of a square or duck in metres (default 0.06).
  *    calloutAt [x, y]: where the "righting arm" caption sits (an arrow runs from it to the arm);
  *    label (bool) appends the arm's length to that caption.
  */
@@ -74,24 +75,25 @@ export function sectionSVG(o) {
       for (let y = Math.ceil(y0 / c) * c; y < y1; y += c) for (let z = Math.floor(z0 / c) * c; z < z1; z += c) if (keep(y, z)) out.push([y, z]);
       return out;
     };
+    const c = o.cell ?? 0.06;
     if (o.cells > 0.01) {
-      const c = 0.06, z = o.seat, px = c * o.S;
-      // The paddler as blocks: torso, arms, head.
-      const body = [[-0.12, 0.12, z, z + 0.48], [-0.36, 0.36, z + 0.3, z + 0.36], [-0.09, 0.09, z + 0.5, z + 0.68]];
-      const shell = (y, zz) => { const k = [[y, zz], [y + c, zz], [y, zz + c], [y + c, zz + c]].filter(q => inside(fl.poly, q)).length; return k > 0 && k < 4; };
-      const man = (y, zz) => body.some(([a, b, lo, hi]) => y + c / 2 > a && y + c / 2 < b && zz + c / 2 > lo && zz + c / 2 < hi);
+      // Squares sit in the hull's own frame and turn with it; their weight arrows always point down.
+      const z = o.seat, px = c * o.S, deg = (o.heel * 180) / Math.PI;
+      const man = [[-0.12, 0.12, z, z + 0.48], [-0.36, 0.36, z + 0.3, z + 0.36], [-0.09, 0.09, z + 0.5, z + 0.68]];   // torso, arms, head
+      const shell = (y, zz) => { const k = [[y, zz], [y + c, zz], [y, zz + c], [y + c, zz + c]].filter(q => inside(o.poly, q)).length; return k > 0 && k < 4; };
+      const isMan = (y, zz) => man.some(([a, b, lo, hi]) => y + c / 2 > a && y + c / 2 < b && zz + c / 2 > lo && zz + c / 2 < hi);
       s += `<g opacity="${o.cells.toFixed(2)}">`;
-      for (const [y, zz] of grid(c, -0.6, 0.6, -0.1, z + 0.75, (y, q) => shell(y, q) || man(y, q))) {
-        const [x0, y0] = X([y, zz + c]), mx = x0 + px / 2, my = y0 + px / 2;
-        s += `<rect x="${n1(x0 + 1.5)}" y="${n1(y0 + 1.5)}" width="${n1(px - 3)}" height="${n1(px - 3)}" rx="3" fill="#fff" stroke="${INK}" stroke-width="2"/>` +
+      for (const [y, zz] of grid(c, -0.6, 0.6, -0.1, z + 0.75, (y, q) => shell(y, q) || isMan(y, q))) {
+        const [mx, my] = body([y + c / 2, zz + c / 2]);
+        s += `<rect x="${n1(mx - px / 2 + 1.5)}" y="${n1(my - px / 2 + 1.5)}" width="${n1(px - 3)}" height="${n1(px - 3)}" rx="3" fill="#fff" stroke="${INK}" stroke-width="2" transform="rotate(${n1(deg)} ${n1(mx)} ${n1(my)})"/>` +
           `<path d="M${n1(mx)} ${n1(my - px * 0.24)}V${n1(my + px * 0.2)}m${n1(-px * 0.14)} ${n1(-px * 0.14)}l${n1(px * 0.14)} ${n1(px * 0.16)}l${n1(px * 0.14)} ${n1(-px * 0.16)}" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
       }
       s += '</g>';
     }
     if (o.ducks > 0.01) {
-      const c = 0.06, u = c * o.S;
+      const u = c * o.S;
       s += `<g opacity="${o.ducks.toFixed(2)}">`;
-      for (const [y, zz] of grid(c, -0.6, 0.6, -0.1, fl.h, (y, q) => inside(fl.wet, [y + c / 2, q + c / 2]) && q + c * 0.8 < fl.h)) {
+      for (const [y, zz] of grid(c, -0.6, 0.6, -0.3, fl.h, (y, q) => inside(fl.wet, [y + c / 2, q + c / 2]) && q + c * 0.8 < fl.h)) {
         const [x, yy] = X([y + c / 2, zz + c / 2]);
         s += `<ellipse cx="${n1(x + u * 0.08)}" cy="${n1(yy + u * 0.16)}" rx="${n1(u * 0.36)}" ry="${n1(u * 0.25)}" fill="#F6C945" stroke="#8a6a00" stroke-width="1.2"/>` +
           `<circle cx="${n1(x + u * 0.24)}" cy="${n1(yy - u * 0.12)}" r="${n1(u * 0.19)}" fill="#F6C945" stroke="#8a6a00" stroke-width="1.2"/>` +
@@ -151,29 +153,33 @@ function runs(pts) {
  * Righting-arm chart, viewBox 0 0 520 H.
  * o: curves [{pts:[{deg,gz}], color, width, signed}], xmax, H (default 400),
  *    heel (deg|null, marker on the last curve), reveal (deg|null: draw the last curve only up to here),
- *    capsize (deg|null). A signed curve is drawn in the restoring colour where the arm is
+ *    capsize (deg|null). zones: name the positive and negative parts of a signed curve.
+ *    marks: 'capsize' | 'peak' puts a labelled dot on every curve. legend: [{label, color}].
+ *    full: fit negative values too. ylabel: y-axis title. revealAll: `reveal` applies to every curve.
+ *    A signed curve is drawn in the restoring colour where the arm is
  *    positive and the capsizing colour where it is negative, matching the arm in the hull diagram.
  */
 export function chartSVG(o) {
   const H = o.H ?? 400, L = 62, R = 500, T = 24, Bm = H - 52, xmax = o.xmax ?? 90;
-  let top = 0.01;
-  for (const c of o.curves) for (const p of c.pts) if (p.deg <= xmax) top = Math.max(top, p.gz);
+  let top = 0.001, low = 0;
+  for (const c of o.curves) for (const p of c.pts) if (p.deg <= xmax) { top = Math.max(top, p.gz); low = Math.min(low, p.gz); }
   top *= 1.18;
-  const bot = -0.45 * top;
+  const bot = o.full ? Math.min(low * 1.1, -0.1 * top) : -0.45 * top;
   const x = deg => L + ((R - L) * deg) / xmax, y = gz => Bm - ((Bm - T) * (gz - bot)) / (top - bot);
   let s = '';
-  const stepCm = [0.5, 1, 2, 5, 10, 20].find(v => (top * 100) / v <= 5) ?? 50;
-  for (let cm = 0; cm <= top * 100; cm += stepCm) {
+  const stepCm = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find(v => ((o.full ? top - bot : top) * 100) / v <= (o.full ? 9 : 6)) ?? 50;
+  for (let i = o.full ? Math.ceil((bot * 100) / stepCm) : 0; i * stepCm <= top * 100; i++) {
+    const cm = +(i * stepCm).toFixed(1);
     s += `<line x1="${L}" x2="${R}" y1="${n1(y(cm / 100))}" y2="${n1(y(cm / 100))}" stroke="#d9d6cf" stroke-width="1"/>` +
       `<text x="${L - 10}" y="${n1(y(cm / 100) + 5)}" text-anchor="end" class="tick">${cm}</text>`;
   }
   for (let deg = 0; deg <= xmax; deg += xmax > 90 ? 45 : 30) s += `<text x="${n1(x(deg))}" y="${Bm + 24}" text-anchor="middle" class="tick">${deg}°</text>`;
-  s += `<text x="${L - 46}" y="${(T + Bm) / 2}" text-anchor="middle" class="axis" transform="rotate(-90 ${L - 46} ${(T + Bm) / 2})">righting arm (cm)</text>` +
+  s += `<text x="${L - 46}" y="${(T + Bm) / 2}" text-anchor="middle" class="axis" transform="rotate(-90 ${L - 46} ${(T + Bm) / 2})">${o.ylabel ?? 'righting arm (cm)'}</text>` +
     `<text x="${(L + R) / 2}" y="${Bm + 46}" text-anchor="middle" class="axis">tilt</text>`;
   const id = `plot${H}`, path = pts => 'M' + pts.map(p => n1(x(p.deg)) + ' ' + n1(y(p.gz))).join('L');
   s += `<clipPath id="${id}"><rect x="${L}" y="${T - 6}" width="${R - L + 4}" height="${Bm - T + 6}"/></clipPath><g clip-path="url(#${id})">`;
   o.curves.forEach((c, ci) => {
-    const lim = ci === o.curves.length - 1 && o.reveal != null ? o.reveal : xmax;
+    const lim = (o.revealAll || ci === o.curves.length - 1) && o.reveal != null ? o.reveal : xmax;
     const pts = c.pts.filter(p => p.deg <= lim && p.deg <= xmax);
     if (pts.length < 2) return;
     const st = `fill="none" stroke-width="${c.width ?? 4}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -186,6 +192,25 @@ export function chartSVG(o) {
   s += '</g>';
   s += `<line x1="${L}" x2="${R}" y1="${n1(y(0))}" y2="${n1(y(0))}" stroke="${INK}" stroke-width="2"/>` +
     `<line x1="${L}" x2="${L}" y1="${T}" y2="${Bm}" stroke="${INK}" stroke-width="2"/>`;
+  o.curves.forEach((c, ci) => {
+    const pts = c.pts.filter(p => p.deg <= xmax);
+    if (o.zones && c.signed) for (const r of runs(pts)) {
+      const a = r.pts[0], b = r.pts[r.pts.length - 1], ext = r.pts.reduce((m, p) => (Math.abs(p.gz) > Math.abs(m.gz) ? p : m));
+      if (b.deg - a.deg < 12) continue;
+      const ty = Math.max(T + 22, Math.min(Bm - 10, y(ext.gz * 0.42) + 8));
+      s += `<text x="${n1(x((a.deg + b.deg) / 2))}" y="${n1(ty)}" text-anchor="middle" class="zone" fill="${r.pos ? RESTORE : CAPSIZE}">${r.pos ? 'righting' : 'capsizing'}</text>`;
+    }
+    if (o.marks === 'capsize') {
+      const ca = capsizeAngle(c.pts);
+      if (ca > 0 && ca <= xmax) s += `<circle cx="${n1(x(ca))}" cy="${n1(y(0))}" r="9" fill="${c.color}" stroke="#fff" stroke-width="2"/>` +
+        `<text x="${n1(x(ca))}" y="${n1(y(0) + 34 + ci * 25)}" text-anchor="middle" class="num" fill="${c.color}">${Math.round(ca)}°</text>`;
+    } else if (o.marks === 'peak') {
+      const m = pts.reduce((q, p) => (p.gz > q.gz ? p : q));
+      s += `<circle cx="${n1(x(m.deg))}" cy="${n1(y(m.gz))}" r="9" fill="${c.color}" stroke="#fff" stroke-width="2"/>` +
+        `<text x="${n1(x(m.deg) + 14)}" y="${n1(y(m.gz) - 10)}" class="num" fill="${c.color}">${(m.gz * 100).toFixed(1)} cm</text>`;
+    }
+  });
+  (o.legend ?? []).forEach((l, i) => { s += `<text x="${R - 2}" y="${T + 14 + i * 23}" text-anchor="end" class="leg" fill="${l.color}">${l.label}</text>`; });
   if (o.capsize != null && o.capsize > 0 && o.capsize <= xmax) {
     s += `<line x1="${n1(x(o.capsize))}" x2="${n1(x(o.capsize))}" y1="${T}" y2="${Bm}" stroke="${CAPSIZE}" stroke-width="2" stroke-dasharray="6 5"/>` +
       `<text x="${n1(x(o.capsize) + (o.capsize > xmax * 0.84 ? -8 : 8))}" y="${T + 16}" text-anchor="${o.capsize > xmax * 0.84 ? 'end' : 'start'}" class="num" fill="${CAPSIZE}">${Math.round(o.capsize)}°</text>`;

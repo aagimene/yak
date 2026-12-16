@@ -64,12 +64,14 @@ a { color: inherit; }
   padding: 3.2rem 1rem 0;
   transition: opacity 0.26s;
 }
-.stage.swap .gfx { opacity: 0; }
-.stage[data-view="none"] .gfx { opacity: 0; }
+.stage.swap .gfx, .stage.swap .arena { opacity: 0; }
+.stage[data-view="none"] .gfx, .stage[data-view="game"] .gfx { opacity: 0; }
 .gfx svg { display: block; min-width: 0; min-height: 0; height: 100%; flex: 1 1 0; overflow: visible; }
 .with-chart #hull { overflow: hidden; }
 #chart { display: none; }
 .with-chart #chart { display: block; }
+[data-view="plot"] #hull { display: none; }
+[data-view="plot"] #chart { max-width: 62rem; }
 @media (orientation: portrait) {
   .js .gfx { flex-direction: column; gap: 0; }
   .gfx svg { width: 100%; height: auto; flex: 1 1 0; }
@@ -95,6 +97,7 @@ a { color: inherit; }
   transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s;
 }
 .js .step.long { font-size: clamp(1.25rem, 3vw, 1.95rem); }
+.js .step.xlong { font-size: clamp(1.02rem, 2.2vw, 1.5rem); line-height: 1.28; }
 .js .step.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0.4s, 0.4s, 0s; }
 .js .stage.centered .step { grid-row: 1 / -1; align-self: center; min-height: 0; }
 .js .step > * { position: relative; }
@@ -124,10 +127,12 @@ a { color: inherit; }
 @keyframes bob { 0%, 100% { transform: translateY(-5px) rotate(-1.2deg); } 50% { transform: translateY(6px) rotate(1.2deg); } }
 svg text { font-family: var(--sans); }
 .sym { font-size: 28px; font-weight: 700; }
-.num { font-size: 26px; font-weight: 700; }
+.num { font-size: 26px; font-weight: 700; paint-order: stroke; stroke: #fbfaf7; stroke-width: 5px; stroke-linejoin: round; }
 .call { font-size: 30px; font-weight: 600; }
 .tick { font-size: 17px; fill: var(--soft); }
 .axis { font-size: 18px; fill: var(--ink); }
+.zone { font-size: 24px; font-weight: 700; }
+.leg { font-size: 17px; font-weight: 700; }
 
 /* ---- playground ------------------------------------------------------- */
 .play:first-child { border-top: 0; padding-top: 4.5rem; }
@@ -185,6 +190,44 @@ svg text { font-family: var(--sans); }
 .mode button:last-child { border-radius: 0 999px 999px 0; }
 .tries { max-width: 44rem; margin: 2.5rem auto 0; padding-left: 1.4rem; font: 1.3rem/1.35 var(--serif); }
 .tries li + li { margin-top: 0.8rem; }
+
+/* ---- the balancing game ------------------------------------------------ */
+.arena { display: none; flex-direction: column; gap: 0.3rem; min-height: 0; transition: opacity 0.26s; }
+.arena svg { display: block; width: 100%; min-height: 0; }
+.js .stage .arena { grid-row: 1; grid-column: 1; z-index: 2; padding: 3rem 0.75rem 0; align-items: center; }
+.stage[data-view="game"] .arena { display: flex; }
+/* On a game step only the active caption takes up room, so the game gets the rest of the screen. */
+.js .stage[data-view="game"] .step:not(.on) { display: none; }
+.js .stage[data-view="game"] .step { min-height: 0; padding-top: 0.6rem; padding-bottom: max(1.2rem, 3vh); }
+.stage .g-scene { flex: 3 1 0; }
+.stage .g-plot { flex: 1.25 1 0; max-width: 46rem; }
+.play .arena { display: flex; max-width: 46rem; margin: 2rem auto 0; padding: 0.75rem; background: #fff; border: 1px solid var(--rule); border-radius: 14px; }
+.arena.auto .g-plot, .arena.auto .g-bar { display: none; }
+.g-scene { overflow: hidden; border-radius: 8px; }
+.g-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem 1rem; }
+.g-bar [hidden] { display: none; }
+.g-bar .shapes, .g-bar .mode { padding: 0; gap: 0.35rem; }
+.g-waves { gap: 0 !important; }
+.g-waves button:not(:first-child):not(:last-child) { border-radius: 0; border-right: 0; }
+.g-keys { display: flex; align-items: center; gap: 0.4rem; }
+.g-keys button {
+  min-width: 3.4rem; min-height: 2.9rem; padding: 0.3rem 0.9rem;
+  border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink);
+  font: 700 1.05rem var(--sans); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.g-keys button:active { background: var(--ink); color: #fff; }
+.g-keys .g-go { background: var(--ink); color: #fff; min-width: 5.2rem; touch-action: manipulation; }
+.g-keys .g-go:disabled { opacity: 0.25; cursor: default; }
+[data-state="idle"] .g-go { animation: nudge-x 1.4s ease-in-out infinite; }
+@keyframes nudge-x { 50% { transform: scale(1.08); } }
+.g-score { font-size: 96px; font-weight: 800; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 10px; }
+.g-of { font-size: 30px; font-weight: 600; }
+@media (max-width: 720px) {
+  .g-bar { gap: 0.3rem 0.5rem; }
+  .g-bar .shapes button, .g-bar .mode button { min-height: 2.2rem; padding: 0.15rem 0.6rem; font-size: 0.82rem; }
+  .g-keys button { min-height: 2.6rem; }
+  .js .stage .arena { padding: 2.6rem 0.4rem 0; }
+}
 
 /* ---- onward links ------------------------------------------------------ */
 .onward { display: grid; justify-items: center; gap: 1.5rem; padding: clamp(4rem, 30vh, 16rem) 1.25rem; }

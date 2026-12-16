@@ -9,20 +9,23 @@ chunked, prioritised and confirmed by the owner.
 - Diagrams have no text alternative for screen readers.
 - Project name and custom domain are undecided; the site runs at github.io for now.
 - Landing-page description is a placeholder the owner will fill out.
-- Stability explainer, from step 11 on ("What we can do is tip the kayak slightly" to the three-hull chart): the owner finds the ordering confusing. Still the old script; waiting for the rewrite.
 - Stability explainer: work in symmetry. A non-symmetrical kayak can have a nonzero righting arm at zero tilt, so the definition should require a symmetrical kayak, and the axes should be defined.
 - Lines parked out of the stability explainer by the rewrite of its opening (not deleted on purpose, reuse or drop):
   - "mostly static except optionally a moving rudder or skeg"
   - "Your life may depend on that shape"
   - "So what's the best shape?"
   - "And how could we make it not roll?" / "Flatter?" / "Deeper?"
+  - "We can determine how strongly the kayak wants to tilt back upright (or towards capsize) by the length and direction of the "righting arm", the sideways distance between those two forces."
+  - "If the righting arm is positive, the buoyancy vector is pushing the kayak back toward upright. If it is negative, it's pushing towards capsize."
+  - "If it's pushing back towards upright, the kayak is stable."
+- Open questions on the new stability script, waiting for the owner:
+  - "Righting arm" is no longer defined in words before the plot step uses it (only the label on the diagram).
+  - "Pushing up from the side tilted downwards / upwards": buoyancy is on the low side in both diagrams; what differs is which side of the centre of gravity it is on.
+  - Game tuning is untested by a human: constants are in `P` in `kayak/assets/balance.js`.
+  - Labels chosen without the owner: "lowest rate of change" (the designed hull), "perfect" / "you" / "waves" on the game plot, "change in righting arm (cm per degree)".
+  - The demo's game plays the 2D section even in 3D mode.
 
 ## Pending
-
-### Stability explainer: finish the rewrite (in progress)
-
-- Done so far: the opening, from "What is the most minimal definition of a kayak?" to the rubber-duck buoyancy step.
-- Next: the owner's script for what follows the buoyancy step.
 
 ### Speed chapter (not started)
 
@@ -44,3 +47,5 @@ chunked, prioritised and confirmed by the owner.
 | K1 section retuned; solver verified against exact cases | 2026-12-15 |
 | Bare landing page outline; explainer and interactive demo split into separate pages under kayak/stability/ | 2026-12-15 |
 | Stability explainer: new opening (definition, log, two forces, weight squares, buoyancy ducks) | 2026-12-15 |
+| Stability explainer rewritten after the buoyancy step: righting / capsizing slides, labelled plot, "ideal curve" ending, perfectly stable paddler in waves, balancing game, slope chart, low-slope hull | 2026-12-16 |
+| Interactive demo: beam waves and "play the game" on the shape being edited | 2026-12-16 |

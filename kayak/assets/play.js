@@ -2,6 +2,7 @@
 import { float, gzCurve, capsizeAngle, loftMeanArea, floatLoft, gzCurveLoft } from './hydro.js';
 import { sectionSVG, chartSVG, loftSVG, arrow, INK, HULLS } from './draw.js';
 import { SHAPES } from './shapes.js';
+import { createGame } from './game.js';
 
 const el = document.querySelector('.play');
 const svg = el.querySelector('#play-hull'), dyn = svg.querySelector('.dyn'), handlesG = svg.querySelector('.handles');
@@ -47,7 +48,9 @@ const handles = Array.from({ length: N + 2 }, (_, i) => {
   return c;
 });
 
-let view, pending = 0;
+// The game below the bench always plays the section as it is drawn now (the 2-D slice, also in 3-D mode).
+const game = createGame(el.querySelector('.arena'));
+let view, pending = 0, fresh = 0;
 const schedule = () => { pending ||= requestAnimationFrame(() => { pending = 0; render(); }); };
 function render() {
   const poly = polygon(), is3d = st.mode === '3d', apexZ = st.pts[N][1];
@@ -71,6 +74,8 @@ function render() {
   const pts = is3d ? gzCurveLoft(poly, apexZ, Abar, st.kg, XMAX, 3) : gzCurve(poly, st.A, st.kg, XMAX);
   chart.innerHTML = chartSVG({ curves: [{ pts, color: st.color, signed: true }], xmax: XMAX, H: 300, heel: st.heel, capsize: capsizeAngle(pts) });
   if (is3d) view3d.innerHTML = loftSVG(view.fl, st.yaw, st.color);
+  clearTimeout(fresh);
+  fresh = setTimeout(() => game.refresh(), 200);
 }
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -120,3 +125,4 @@ view3d.addEventListener('pointermove', e => { if (turn) { st.yaw = turn.yaw + (e
 for (const type of ['pointerup', 'pointercancel']) view3d.addEventListener(type, () => { turn = null; });
 for (const b of el.querySelectorAll('[data-shape]')) b.addEventListener('click', () => load(b.dataset.shape));
 load('sea');
+game.set({ hulls: [{ key: 'custom', label: '', color: INK, make: () => ({ poly: polygon(), A: st.A, kg: st.kg, color: st.color }) }], wave: 'small' });
