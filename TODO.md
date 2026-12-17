@@ -41,6 +41,8 @@ chunked, prioritised and confirmed by the owner.
   - No script lines exist for the two "surf" games beyond their intro slides.
   - The demo's game still uses the 2D section in 3D mode.
 
+- 2026-12-17 owner asked for the full script in one review doc, with proposed reordering and rewording shown as differences, plus ideas to add (resonant rocking frequency, BEM / Capytaine). Doc written (private Claude doc "Stability explainer: script review"); nothing applied to the site until the owner signs off row by row.
+
 ## Pending
 
 ### Speed chapter (not started)
