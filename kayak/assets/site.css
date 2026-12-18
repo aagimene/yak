@@ -110,7 +110,7 @@ a { color: inherit; }
 .wire-water { opacity: 0; transition: opacity 0.7s; }
 .wet .wire-water { opacity: 1; }
 [data-view="plan"] #v-plan, [data-view="profile"] #v-profile, [data-view="wire"] #v-wire,
-[data-view="log"] #v-log, [data-view="section"] #v-section, [data-view="multi"] #v-section, [data-view="gallery"] #v-section { opacity: 1; }
+[data-view="log"] #v-log, [data-view="section"] #v-section, [data-view="multi"] #v-section, [data-view="gallery"] #v-section, [data-view="pair"] #v-section { opacity: 1; }
 .ink { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
 .ink.fill { fill: #fff; }
 .ink.thin { stroke-width: 3; }
@@ -132,6 +132,12 @@ svg text { font-family: var(--sans); }
 .tick { font-size: 17px; fill: var(--soft); }
 .axis { font-size: 18px; fill: var(--ink); }
 .zone { font-size: 24px; font-weight: 700; }
+.sign { font-size: 84px; font-weight: 800; }
+.step .pos { color: #0072B2; font-weight: 700; }
+.step .neg { color: #D55E00; font-weight: 700; }
+.js .step ol.sub { margin: 0.8rem auto 0; padding-left: 1.4em; max-width: 34rem; text-align: left; font-size: 0.8em; color: var(--ink); }
+.js .step ol.sub li { margin: 0.25em 0; }
+.js .step:not(.on) ol.sub { display: none; }   /* captions share one grid row: an inactive list must not set its height */
 .say { font-size: 25px; font-weight: 600; fill: var(--ink); }
 .pulse { fill: none; stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: pulse 1.5s ease-out infinite; }
 .stage.drag #chart, .stage.drag #hull { touch-action: pan-y; cursor: ew-resize; }

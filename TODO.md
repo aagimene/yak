@@ -43,6 +43,8 @@ chunked, prioritised and confirmed by the owner.
 
 - 2026-12-17 owner asked for the full script in one review doc, with proposed reordering and rewording shown as differences, plus ideas to add (resonant rocking frequency, BEM / Capytaine). Doc written (private Claude doc "Stability explainer: script review"); nothing applied to the site until the owner signs off row by row.
 
+- 2026-12-18 owner reviewed the script doc by comments and asked for it to be applied. Applied in full, including rows the owner did not comment on (symmetry wording, "Let's find out.", "A steep start feels solid...", swell / wave face / current rewording, the review and demo-intro lines drafted by Claude). Open: "Why though?" has no direct answer now that the log is not revisited; sea kayak game captions still blank; no lines during the surf games; resonant rocking, paddler height, "what the model leaves out" and BEM sections proposed but not written.
+
 ## Pending
 
 ### Speed chapter (not started)
@@ -72,3 +74,4 @@ chunked, prioritised and confirmed by the owner.
 | Stability explainer: recreational and K1 notes; peak, area and peak-angle comparison slides; title "A floating shape, that doesn't flip over"; "the simplest way to define a kayak" | 2026-12-16 |
 | Game rebuilt as a guided walk: three hulls side by side on trochoidal waves (small, medium, large), capsize gauge, no score; erratic hull removed; challenge slides; flat water in the demo | 2026-12-17 |
 | Primary and secondary stability: band diagrams, four-hull gallery that merges into one chart, flat-bottom / chine / deep-vee hulls; new waters (wind chop, ocean swell, wave face, side current, standing wave with sunglasses) in the explainer and the demo | 2026-12-16 |
+| Reviewed script applied (61 slides): forces split into three slides, symmetry, righting arm defined with length and + / − sign, unstable and stable examples, primary / secondary after the three kayaks, stale lines fixed, three-slide review and five challenges at the end | 2026-12-18 |

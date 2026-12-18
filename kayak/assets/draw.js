@@ -145,7 +145,8 @@ export function sectionSVG(o) {
       const [tx, ty] = o.calloutAt, mid = [(G[0] + foot[0]) / 2, G[1]];
       const from = [tx, ty + 14], dx = mid[0] - from[0], dy = mid[1] - from[1], len = Math.hypot(dx, dy) || 1;
       const tip = [mid[0] - (dx / len) * 12, mid[1] - (dy / len) * 12];
-      s += `<text x="${n1(tx)}" y="${n1(ty)}" text-anchor="middle" class="call" fill="${tone}">righting arm${o.label ? ` ${(Math.abs(fl.gz) * 100).toFixed(1)} cm` : ''}</text>` + arrow(from, tip, tone, 2.5);
+      s += `<text x="${n1(tx)}" y="${n1(ty)}" text-anchor="middle" class="call" fill="${tone}">righting arm${o.label ? ` ${(Math.abs(fl.gz) * 100).toFixed(1)} cm` : ''}</text>` + arrow(from, tip, tone, 2.5) +
+        (o.sign ? `<text x="${n1(tx)}" y="${n1(ty - 46)}" text-anchor="middle" class="sign" fill="${tone}">${fl.gz >= 0 ? '+' : '−'}</text>` : '');
     }
     s += '</g>';
   }
@@ -240,7 +241,7 @@ export function chartSVG(o) {
       const a = r.pts[0], b = r.pts[r.pts.length - 1], ext = r.pts.reduce((m, p) => (Math.abs(p.gz) > Math.abs(m.gz) ? p : m));
       if (b.deg - a.deg < 12) continue;
       const ty = Math.max(T + 22, Math.min(Bm - 10, y(ext.gz * 0.42) + 8));
-      s += `<text x="${n1(x((a.deg + b.deg) / 2))}" y="${n1(ty)}" text-anchor="middle" class="zone" fill="${r.pos ? RESTORE : CAPSIZE}">${r.pos ? 'righting' : 'capsizing'}</text>`;
+      s += `<text x="${n1(x((a.deg + b.deg) / 2))}" y="${n1(ty)}" text-anchor="middle" class="zone" fill="${r.pos ? RESTORE : CAPSIZE}">${r.pos ? '+ righting' : '− capsizing'}</text>`;
     }
     if (o.marks === 'capsize') {
       const ca = capsizeAngle(c.pts);

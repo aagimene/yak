@@ -27,13 +27,22 @@ const SCENES = {
   forces:   { view: 'section', shape: 'boat', S: 540, paddler: 1, forces: 1 },
   gravity:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 1 },
   buoyancy: { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 1, ducks: 1 },
-  aligned:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, vecMs: 1100 },
+  cancel:   { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, forces: 1 },
+  centers:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, vecMs: 1100 },
+  aligned:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, plumb: true },
+  sym1:     { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, mirror: true },
+  sym2:     { view: 'section', shape: 'boat', S: 540, paddler: 1, vec: 1, mirror: true },
   tip:      { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 18, heelMs: 1900 },
   vectors:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 18, heelMs: 1900 },
-  righting: { view: 'section', shape: 'flat', paddler: 0.6, heel: 18, vec: 1, arm: 1, curl: 1 },
-  capsizing:{ view: 'section', shape: 'tall', paddler: 0.6, heel: 18, vec: 1, arm: 1, curl: 1, anim: 'capsize', wait: 2.4 },
+  armdef:   { view: 'section', shape: 'boat', S: 540, paddler: 0.15, vec: 1, arm: 1, heel: 18 },
+  armlen:   { view: 'section', shape: 'boat', S: 540, paddler: 0.15, vec: 1, arm: 1, curl: 1, heel: 18, anim: 'swing' },
+  righting: { view: 'section', shape: 'flat', paddler: 0.6, heel: 18, vec: 1, arm: 1, curl: 1, sign: true },
+  capsizing:{ view: 'section', shape: 'tall', paddler: 0.6, heel: 18, vec: 1, arm: 1, curl: 1, sign: true },
+  unstable: { view: 'section', shape: 'tall', paddler: 1, heel: 8, heelMs: 1500, vec: 1, arm: 1, sign: true, anim: 'capsize', wait: 1.8 },
+  stable:   { view: 'section', shape: 'flat', paddler: 1, heel: 8, heelMs: 1500, vec: 1, arm: 1, sign: true, anim: 'settle' },
   // The first chart: sweeps once to upside down, then the tilt can be dragged on the chart or the hull.
   chart:    { view: 'section', shape: 'flat', S: 300, paddler: 1, vec: 1, arm: 1, anim: 'sweep', chart: ['flat'], zones: true, xmax: 180, drag: true },
+  crossing: { view: 'section', shape: 'flat', S: 300, paddler: 1, vec: 1, arm: 1, chart: ['flat'], zones: true, xmax: 180, track: true, heelMs: 1400, heelAt: 'capsize' },
   profiles: { view: 'multi' },
   rec:      { view: 'section', shape: 'rec', paddler: 1, hull: 'rec', chart: ['rec'] },
   sea:      { view: 'section', shape: 'sea', paddler: 1, hull: 'sea', chart: ['rec', 'sea'] },
@@ -44,11 +53,12 @@ const SCENES = {
   peak:     { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'peak' },
   highest:  { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'area' },
   early:    { view: 'multi', chart: ['rec', 'sea', 'k1'], marks: 'peakAngle' },
-  depends:  { view: 'none' },
+  findout:  { view: 'multi', chart: ['rec', 'sea', 'k1'] },
   waves:    { view: 'game', game: { auto: true, hulls: ['sea'], water: 'medium' } },
   turn:     { view: 'game', game: { hulls: THREE, stages: SIZES.flatMap(w => THREE.map(h => ({ water: w, hull: h }))) } },
   quick:    { view: 'plot', chart: THREE },
   slope:    { view: 'plot', chart: THREE, deriv: true },
+  steep:    { view: 'plot', chart: THREE, deriv: true },
   did:      { view: 'plot', chart: THREE, deriv: true, scores: true },
   lowest:   { view: 'game', game: { hulls: ['gentle'], waters: SIZES } },
   // Primary and secondary stability.
@@ -58,16 +68,17 @@ const SCENES = {
   prim:     { view: 'gallery', gp: 1 },
   sec:      { view: 'gallery', gp: 1, gs: 1 },
   compare:  { view: 'gallery', gp: 1, gs: 1, merge: 1 },
-  try1:     { view: 'game', game: { hulls: ['rec'], waters: ['flat'] } },
   again:    { view: 'game', game: { hulls: TRIO, stages: [...TRIO.map(h => ({ water: 'flat', hull: h })), { water: 'chop', hull: null }, { water: 'swell', hull: null }, { water: 'face', hull: null }] } },
   surfing:  { view: 'none' },
   side:     { view: 'game', game: { auto: true, hulls: ['rec'], water: 'current' } },
   butt:     { view: 'game', game: { auto: true, hulls: ['rec'], water: 'current', target: 14 } },
   tryit:    { view: 'game', game: { hulls: TRIO, waters: ['current'] } },
   surf:     { view: 'game', game: { hulls: TRIO, waters: ['surf'] } },
-  dare:     { view: 'none' },
-  hard:     { view: 'none' },
-  easy:     { view: 'none' },
+  rev1:     { view: 'pair' },
+  rev2:     { view: 'gallery', gp: 1, gs: 1, merge: 1 },
+  rev3:     { view: 'plot', chart: ['rec', 'deepv'], bands: 'both' },
+  design:   { view: 'none' },
+  tries:    { view: 'none' },
   forth:    { view: 'none' },
 };
 
@@ -85,7 +96,7 @@ root.classList.add('js');
 const snaps = scrolly.appendChild(Object.assign(document.createElement('div'), { className: 'snaps' }));
 for (const s of steps) {
   const staged = [...s.querySelectorAll('[data-stage]')];      // a step whose line changes: size it for the longest one
-  const len = staged.length ? Math.max(...staged.map(p => p.textContent.trim().length)) : s.textContent.trim().length;
+  const len = staged.length ? Math.max(...staged.map(p => p.textContent.trim().length)) : s.querySelector("ol") ? 100 : s.textContent.trim().length;
   if (len > 90) s.classList.add('long');
   if (len > 170) s.classList.add('xlong');
   snaps.append(Object.assign(document.createElement('div'), { className: 'snap' }));     // one snap stop per step
@@ -93,7 +104,7 @@ for (const s of steps) {
 if (hullSvg.querySelector('#v-wire')) drawWire(hullSvg.querySelector('#v-wire'));
 
 // Numeric state of the section diagram, and the order its parts change in.
-for (const [name, s] of Object.entries(SCENES)) s.name = name;
+for (const [name, s] of Object.entries(SCENES)) { s.name = name; if (s.heelAt === 'capsize') s.heel = capsizeAngle(curveOf(s.shape, s.xmax)); }
 const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'cells', 'ducks', 'vec', 'arm', 'curl', 'gp', 'gs', 'merge'];
 const OVERLAYS = ['forces', 'cells', 'ducks', 'vec', 'arm', 'curl'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S'];
 const target = scene => ({ gp: 0, gs: 0, merge: 0, heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
@@ -218,6 +229,13 @@ function frame(now) {
       } else if (scene.anim === 'rock' || scene.anim === 'edge') {
         cur.heel = scene.anim === 'rock' ? 7 * Math.sin(t * 1.6) : 34 + 10 * Math.sin(t * 1.3);
         busy = true;
+      } else if (scene.anim === 'swing') {                 // the arm grows and shrinks with the tilt
+        cur.heel = 18 + 13 * Math.sin(t * 1.1);
+        busy = true;
+      } else if (scene.anim === 'settle') {                // let go: it swings back upright and comes to rest
+        const u = Math.max(0, t - 1.8);
+        cur.heel = (scene.heel ?? 0) * Math.exp(-0.8 * u);
+        busy = u < 6;
       } else if (scene.anim === 'wobble') {
         cur.heel = 4 * Math.sin(t * 2.2);
         busy = true;
@@ -247,7 +265,7 @@ function render() {
       poly: section(cur), A: cur.A, kg: cur.kg, heel: cur.heel * RAD, S: cur.S, cx: W / 2, wy: WY, seat,
       cells: cur.cells, ducks: cur.ducks, cell: scene.cell,
       color: scene.hull ? HULLS[scene.hull] : INK, paddler: cur.paddler, legs: cur.legs,
-      vec: cur.vec, arm: cur.arm, curl: cur.curl, curlAt: [700, 90], calloutAt: [150, 150], label: scene.label,
+      vec: cur.vec, arm: cur.arm, curl: cur.curl, curlAt: [700, 90], calloutAt: [150, 150], label: scene.label, sign: scene.sign,
       lean: scene.anim === 'edge' ? -cur.heel * RAD : 0,          // edging: the hull tilts, the spine stays upright
     });
     let extra = '';
@@ -258,12 +276,25 @@ function render() {
         `<text x="${(chest[0] + 26).toFixed(1)}" y="${(out.body([0.3, seat + 0.14])[1] + 10).toFixed(1)}" class="call" fill="${INK}">gravity</text>` +
         `<text x="${(keel[0] + 26).toFixed(1)}" y="${(keel[1] + 120).toFixed(1)}" class="call" fill="${RESTORE}">buoyancy</text></g>`;
     }
+    if (scene.plumb) {                                     // one center straight above the other
+      const g = out.X(out.fl.G);
+      extra += `<line x1="${g[0].toFixed(1)}" x2="${g[0].toFixed(1)}" y1="${WY - 330}" y2="${WY + 230}" stroke="${INK}" stroke-width="3" stroke-dasharray="10 8" opacity="${cur.vec.toFixed(2)}"/>`;
+    }
+    if (scene.mirror) {                                    // the same on both sides: the left half tinted, the centerline drawn
+      const P = section(cur).filter(q => q[0] <= 1e-9).map(q => out.body(q).map(v => v.toFixed(1)).join(' ')), top = out.body([0, seat + 0.9]), bot = out.body([0, -0.25]);
+      extra += `<path d="M${P.join('L')}Z" fill="${RESTORE}" opacity="0.18"/><line x1="${top[0].toFixed(1)}" y1="${top[1].toFixed(1)}" x2="${bot[0].toFixed(1)}" y2="${bot[1].toFixed(1)}" stroke="${RESTORE}" stroke-width="3" stroke-dasharray="10 8"/>`;
+    }
     if (scene.bubble && cur.heel > 176) {                 // what the capsized paddler has to say
       const [hx, hy] = out.body([0, seat + 0.6]), bx = hx + 62, by = hy - 150, lines = ['technically, this frown', 'is upside down and', 'therefore a smile'];
       extra += `<path d="M${bx} ${by}h300a16 16 0 0 1 16 16v82a16 16 0 0 1 -16 16h-262l-28 30l4 -30h-14a16 16 0 0 1 -16 -16v-82a16 16 0 0 1 16 -16z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
         lines.map((l, i) => `<text x="${bx + 150}" y="${by + 38 + i * 30}" text-anchor="middle" class="say">${l}</text>`).join('');
     }
     secG.innerHTML = water() + out.svg + extra;
+  } else if (scene.view === 'pair') {                      // the two outcomes side by side: positive arm, negative arm
+    secG.innerHTML = water() + [['flat', 200], ['tall', 600]].map(([k, cx]) => sectionSVG({
+      poly: section(SHAPES[k]), A: SHAPES[k].A, kg: SHAPES[k].kg, heel: 18 * RAD, S: 340, cx, wy: WY, seat: SHAPES[k].d + SHAPES[k].top * SHAPES[k].d - 0.04 * (1 - SHAPES[k].top),
+      color: INK, paddler: 0.6, legs: 0, vec: 1, arm: 1, curl: 1, curlAt: [cx + 130, 70], calloutAt: [cx - 70, 150], sign: true,
+    }).svg).join('');
   } else if (scene.view === 'gallery') {
     secG.innerHTML = gallery();
   } else if (scene.view === 'multi') {
