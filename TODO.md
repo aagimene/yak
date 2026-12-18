@@ -45,6 +45,8 @@ chunked, prioritised and confirmed by the owner.
 
 - 2026-12-18 owner reviewed the script doc by comments and asked for it to be applied. Applied in full, including rows the owner did not comment on (symmetry wording, "Let's find out.", "A steep start feels solid...", swell / wave face / current rewording, the review and demo-intro lines drafted by Claude). Open: "Why though?" has no direct answer now that the log is not revisited; sea kayak game captions still blank; no lines during the surf games; resonant rocking, paddler height, "what the model leaves out" and BEM sections proposed but not written.
 
+- **Editable script with thumbnails** (asked 2026-12-18): the stability script is now `kayak/stability/script/README.md`, one block per slide with a thumbnail. The owner edits it (reorder, add, remove); new slide names show as text only until their diagram is built. Thumbnails are a snapshot and need recapturing after diagram changes; the game thumbnails are cropped at the bottom.
+
 ## Pending
 
 ### Speed chapter (not started)

@@ -4,6 +4,9 @@
 |---|---|
 | `index.html` | Landing page: a plain outline of everything on the site. Self-contained, no scripts. |
 | `kayak/stability/index.html` | "How does a kayak work?", stability: the scroll explainer. Ends with a link to the demo. |
+| `kayak/stability/script/README.md` | The explainer's script, one block per slide with a thumbnail of its diagram. This is the source of the slide text: edit it, then run `node tools/script.mjs apply`. |
+| `tools/script.mjs` | `apply` rebuilds the explainer's slides from the script; `export` writes the script from the page. |
+| `tools/thumbs.cjs` | Captures the diagram thumbnails (needs Playwright and a local server). |
 | `kayak/stability/demo/index.html` | Stability: the interactive demo (2D/3D playground, and the balancing game in beam waves on the shape you drew). |
 | `kayak/assets/site.css` | Styling for the kayak pages. |
 | `kayak/assets/hydro.js` | Hydrostatics: float a cross-section (2D) or a hull lofted from it to a point at each end (3D); righting arm; capsize angle. |
