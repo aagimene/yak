@@ -47,6 +47,8 @@ chunked, prioritised and confirmed by the owner.
 
 - **Editable script with thumbnails** (asked 2026-12-18): the stability script is now `kayak/stability/script/README.md`, one block per slide with a thumbnail. The owner edits it (reorder, add, remove); new slide names show as text only until their diagram is built. Thumbnails are a snapshot and need recapturing after diagram changes; the game thumbnails are cropped at the bottom.
 
+- **Storyboard artifact** (asked 2026-12-18): the owner prefers a drag-and-drop storyboard to the markdown file. It is a private Claude artifact ("Stability script storyboard") with a card per slide, linked trays for slides that flow into each other, insert, delete and in-place text editing. Edits made there still have to be applied to `kayak/stability/script/README.md` and the page. The default linked groups are a guess to be corrected by the owner.
+
 ## Pending
 
 ### Speed chapter (not started)
