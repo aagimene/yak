@@ -11,11 +11,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const HTML = join(root, 'kayak/stability/index.html'), MD = join(root, 'kayak/stability/script/README.md');
 const STEP = /    <section class="step[^"]*" data-scene="([^"]+)">(.*?)<\/section>\n/gs;
 
-// Inline text: *x* is emphasis, (+x) is the "positive" colour, (-x) the "negative" colour.
+// Inline text: *x* is emphasis, (+x) is the "positive" colour, (-x) the "negative" colour,
+// (g:x) is bold in the gravity colour, (b:x) bold in the buoyancy colour.
 const toHtml = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/\(\+([^)]*)\)/g, '<span class="pos">$1</span>').replace(/\(-([^)]*)\)/g, '<span class="neg">$1</span>')
+  .replace(/\(g:([^)]*)\)/g, '<b class="grav">$1</b>').replace(/\(b:([^)]*)\)/g, '<b class="buoy">$1</b>').replace(/\(\+([^)]*)\)/g, '<span class="pos">$1</span>').replace(/\(-([^)]*)\)/g, '<span class="neg">$1</span>')
   .replace(/\*([^*]+)\*/g, '<em>$1</em>');
-const toMd = h => h.replace(/<span class="pos">(.*?)<\/span>/g, '(+$1)').replace(/<span class="neg">(.*?)<\/span>/g, '(-$1)')
+const toMd = h => h.replace(/<b class="grav">(.*?)<\/b>/g, '(g:$1)').replace(/<b class="buoy">(.*?)<\/b>/g, '(b:$1)').replace(/<span class="pos">(.*?)<\/span>/g, '(+$1)').replace(/<span class="neg">(.*?)<\/span>/g, '(-$1)')
   .replace(/<em>(.*?)<\/em>/g, '*$1*').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 /** README.md -> [{ id, text[], sub[], stages[[key, text]], list[] }] */

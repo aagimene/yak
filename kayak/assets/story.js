@@ -2,7 +2,7 @@
 // One scroll gesture = one step (CSS scroll snap), and a step's changes play
 // one after another rather than all at once.
 import { section, gzCurve, capsizeAngle } from './hydro.js';
-import { sectionSVG, chartSVG, arrow, INK, HULLS, RESTORE } from './draw.js';
+import { sectionSVG, chartSVG, arrow, duck, weight, INK, HULLS, RESTORE, GRAV } from './draw.js';
 import { SHAPES, LABELS, hullPoly } from './shapes.js';
 import { createGame, survived } from './game.js';
 
@@ -21,24 +21,31 @@ const SCENES = {
   ask:      { view: 'none' },
   solid:    { view: 'wire' },
   float:    { view: 'wire', wet: true },
-  log:      { view: 'log' },
-  rolls:    { view: 'section', shape: 'log', paddler: 1, legs: 1, anim: 'capsize', bubble: true },
-  why:      { view: 'section', shape: 'log', paddler: 1, legs: 1, anim: 'wobble' },
-  forces:   { view: 'section', shape: 'boat', S: 540, paddler: 1, forces: 1 },
-  gravity:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 1 },
-  buoyancy: { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 1, ducks: 1 },
-  cancel:   { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, forces: 1 },
-  centers:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, vecMs: 1100 },
-  aligned:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, plumb: true },
+  sym:      { view: 'wire', wet: true, anim: 'spin', sym: true },
+  shapes:   { view: 'shapes' },
+  shapes2:  { view: 'shapes', sp: 1 },
+  shapes3:  { view: 'shapes', sp: 1, sq: 1 },
+  // From here to `over` the same log (then a flat hull) stays on stage. duo: gravity and buoyancy keep one colour each.
+  log:      { view: 'section', shape: 'log', S: 440, paddler: 1, legs: 1 },
+  rolls:    { view: 'section', shape: 'log', S: 440, paddler: 1, legs: 1, anim: 'capsize', bubble: true },
+  why:      { view: 'section', shape: 'log', S: 440, paddler: 1, legs: 1, heel: 180, bubble: true },
+  forces:   { view: 'section', shape: 'log', S: 440, paddler: 1, legs: 1, forces: 1, duo: true, cutPrev: true },
+  gravity:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 1, duo: true },
+  buoyancy: { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 1, ducks: 1, duo: true },
+  cancel:   { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, forces: 1, duo: true },
+  centers:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, vecMs: 1100, names: true, duo: true },
+  aligned:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, plumb: true, duo: true },
   sym1:     { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, mirror: true },
   sym2:     { view: 'section', shape: 'boat', S: 540, paddler: 1, vec: 1, mirror: true },
-  tip:      { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 18, heelMs: 1900 },
-  vectors:  { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 18, heelMs: 1900 },
+  tip:      { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 20, heelMs: 1900, duo: true },
+  vectors:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 20, heelMs: 1900, plumb2: true, duo: true },
+  unstable: { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, heelMs: 900, anim: 'capsize', wait: 2.6, duo: true },
+  righting: { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, heelMs: 900, duo: true },
+  over:     { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, anim: 'tipover', duo: true },
+  // Earlier versions of the righting-arm slides, kept for reuse.
   armdef:   { view: 'section', shape: 'boat', S: 540, paddler: 0.15, vec: 1, arm: 1, heel: 18 },
   armlen:   { view: 'section', shape: 'boat', S: 540, paddler: 0.15, vec: 1, arm: 1, curl: 1, heel: 18, anim: 'swing' },
-  righting: { view: 'section', shape: 'flat', paddler: 0.6, heel: 18, vec: 1, arm: 1, curl: 1, sign: true },
   capsizing:{ view: 'section', shape: 'tall', paddler: 0.6, heel: 18, vec: 1, arm: 1, curl: 1, sign: true },
-  unstable: { view: 'section', shape: 'tall', paddler: 1, heel: 8, heelMs: 1500, vec: 1, arm: 1, sign: true, anim: 'capsize', wait: 1.8 },
   stable:   { view: 'section', shape: 'flat', paddler: 1, heel: 8, heelMs: 1500, vec: 1, arm: 1, sign: true, anim: 'settle' },
   // The first chart: sweeps once to upside down, then the tilt can be dragged on the chart or the hull.
   chart:    { view: 'section', shape: 'flat', S: 300, paddler: 1, vec: 1, arm: 1, anim: 'sweep', chart: ['flat'], zones: true, xmax: 180, drag: true },
@@ -101,13 +108,14 @@ for (const s of steps) {
   if (len > 170) s.classList.add('xlong');
   snaps.append(Object.assign(document.createElement('div'), { className: 'snap' }));     // one snap stop per step
 }
-if (hullSvg.querySelector('#v-wire')) drawWire(hullSvg.querySelector('#v-wire'));
+const wireG = hullSvg.querySelector('#v-wire');
+if (wireG) drawWire(wireG);
 
 // Numeric state of the section diagram, and the order its parts change in.
 for (const [name, s] of Object.entries(SCENES)) { s.name = name; if (s.heelAt === 'capsize') s.heel = capsizeAngle(curveOf(s.shape, s.xmax)); }
-const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'cells', 'ducks', 'vec', 'arm', 'curl', 'gp', 'gs', 'merge'];
-const OVERLAYS = ['forces', 'cells', 'ducks', 'vec', 'arm', 'curl'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S'];
-const target = scene => ({ gp: 0, gs: 0, merge: 0, heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
+const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'cells', 'ducks', 'vec', 'arm', 'curl', 'spin', 'gp', 'gs', 'merge', 'sp', 'sq'];
+const OVERLAYS = ['forces', 'cells', 'ducks', 'vec', 'spin', 'arm', 'curl'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S'];
+const target = scene => ({ gp: 0, gs: 0, merge: 0, sp: 0, sq: 0, spin: 0, heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
 const pick = s => Object.fromEntries(NUM.filter(k => typeof s[k] === 'number').map(k => [k, s[k]]));
 const layoutOf = s => `${s.view}|${s.chart ? 1 : 0}|${s.game ? s.name : ''}`;
 const ease = u => u * u * (3 - 2 * u);
@@ -117,6 +125,7 @@ let queue = [];          // stages still to play: [{ keys, ms }]
 let stageRun = null;     // the stage playing now: { keys, ms, t0, from }
 let animT0 = null;       // when the scene's own animation (capsize, sweep ...) started; null = not yet
 let userHeel = null;     // the tilt the reader dragged to on a `drag` scene
+let spinT = 0;           // seconds the 3-D hull has been turning
 let cycleAt = 0, cycleI = 0, grow = 1, growT0 = null, token = 0, raf = 0, visible = true;
 
 /** Stages from `cur` to `to`: overlays leave, the hull turns, the shape morphs, the paddler changes, overlays arrive one by one. */
@@ -127,6 +136,8 @@ function plan(to) {
   add(['heel'], scene.heelMs ?? 520);
   add(FORM, 650);
   add(['gp', 'gs'], 450);
+  add(['sp'], 500);
+  add(['sq'], 400);
   add(['merge'], 1700);
   add(['paddler', 'legs'], 320);
   for (const k of OVERLAYS) if (to[k] > cur[k]) add([k], k === 'vec' ? scene.vecMs ?? 340 : 340);
@@ -135,12 +146,13 @@ function plan(to) {
 
 function setActive(i) {
   if (i === active) return;
-  const prev = scene, mine = ++token;
+  const prev = scene, mine = ++token, lo = Math.min(i, active), hi = Math.max(i, active);
+  const cut = hi - lo === 1 && lo >= 0 && SCENES[steps[hi].dataset.scene]?.cutPrev;      // a deliberate break between two neighbouring slides
   active = i;
   steps.forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; });
   scene = SCENES[steps[i].dataset.scene] ?? SCENES.title;
   tgt = target(scene);
-  animT0 = null; growT0 = null; cycleI = 0; userHeel = null;
+  animT0 = null; growT0 = null; cycleI = 0; userHeel = null; spinT = 0;
   stage.classList.toggle('drag', !!scene.drag);
   stage.classList.toggle('dark', !!scene.dark);
   stage.classList.toggle('centered', scene.view === 'none');
@@ -160,7 +172,7 @@ function setActive(i) {
   };
   if (still.matches) {
     apply(); cur = { ...tgt }; queue = []; stageRun = null; grow = 1;
-  } else if (layoutOf(scene) !== layoutOf(prev)) {
+  } else if (cut || layoutOf(scene) !== layoutOf(prev)) {
     // A different drawing or layout: fade out, swap everything while hidden, fade in.
     queue = []; stageRun = null;
     stage.classList.add('swap');
@@ -226,6 +238,14 @@ function frame(now) {
         const u = Math.min(1, Math.max(0, (t - (scene.wait ?? 0.7)) / 2.8)), from = scene.heel ?? 0;
         cur.heel = from + (180 - from) * ease(u) + (from ? 0 : 3 * Math.sin(t * 5) * (1 - u));
         busy = u < 1;
+      } else if (scene.anim === 'spin') {                  // the 3-D hull turns slowly
+        spinT = t;
+        busy = true;
+      } else if (scene.anim === 'tipover') {               // tilt further, past the angle of capsize, then go over
+        const a = scene.heel, b = capsizeAngle(curveOf(scene.shape, 180)) + 7, c = v => Math.min(1, Math.max(0, v));
+        const u1 = c((t - 0.8) / 3.4), u2 = c((t - 5.4) / 2.6);
+        cur.heel = a + (b - a) * ease(u1) + (180 - b) * ease(u2);
+        busy = u2 < 1;
       } else if (scene.anim === 'rock' || scene.anim === 'edge') {
         cur.heel = scene.anim === 'rock' ? 7 * Math.sin(t * 1.6) : 34 + 10 * Math.sin(t * 1.3);
         busy = true;
@@ -246,7 +266,7 @@ function frame(now) {
         busy = userHeel == null && cur.heel < xm;
       }
     }
-  } else if (scene.anim === 'capsize') cur.heel = 180;
+  } else if (scene.anim === 'capsize' || scene.anim === 'tipover') cur.heel = 180;
   else if (scene.anim === 'sweep') cur.heel = userHeel ?? 24;
   if (!scene.cycle) cycleAt = 0;
 
@@ -259,22 +279,37 @@ function water() {
 }
 
 function render() {
+  if (scene.view === 'wire' && wireG) drawWire(wireG, 0.5 + spinT * 0.5, scene.sym);
+  if (scene.view === 'shapes') secG.innerHTML = shapes3d(cur.sp, cur.sq);
   if (scene.view === 'section') {
     const seat = cur.d + cur.top * cur.d - 0.04 * (1 - cur.top);
     const out = sectionSVG({
       poly: section(cur), A: cur.A, kg: cur.kg, heel: cur.heel * RAD, S: cur.S, cx: W / 2, wy: WY, seat,
       cells: cur.cells, ducks: cur.ducks, cell: scene.cell,
       color: scene.hull ? HULLS[scene.hull] : INK, paddler: cur.paddler, legs: cur.legs,
+      ...(scene.duo ? { gcol: GRAV, bcol: RESTORE, apart: 11, big: 11, vecW: 6, spin: cur.spin } : {}),
       vec: cur.vec, arm: cur.arm, curl: cur.curl, curlAt: [700, 90], calloutAt: [150, 150], label: scene.label, sign: scene.sign,
       lean: scene.anim === 'edge' ? -cur.heel * RAD : 0,          // edging: the hull tilts, the spine stays upright
     });
     let extra = '';
-    if (cur.forces > 0.01) {                              // the two forces, drawn apart so they don't overlap
-      const chest = out.body([0.3, seat + 0.62]), deck = out.body([0.3, seat + 0.02]), keel = out.body([0, 0]);
-      extra = `<g opacity="${cur.forces.toFixed(2)}">` + arrow(chest, deck, INK, 12) +
-        arrow([keel[0], keel[1] + 190], [keel[0], keel[1] + 16], RESTORE, 12) +
-        `<text x="${(chest[0] + 26).toFixed(1)}" y="${(out.body([0.3, seat + 0.14])[1] + 10).toFixed(1)}" class="call" fill="${INK}">gravity</text>` +
-        `<text x="${(keel[0] + 26).toFixed(1)}" y="${(keel[1] + 120).toFixed(1)}" class="call" fill="${RESTORE}">buoyancy</text></g>`;
+    const G = out.X(out.fl.G), B = out.X(out.fl.B);
+    if (cur.forces > 0.01) {
+      // The two forces as one big arrow each, from the center it acts at, side by side so they don't overlap,
+      // each with its icon: a weight for gravity, a rubber duck for buoyancy.
+      const L = 118 * Math.min(1, cur.forces * 1.3), o = 14, dot = (p, c) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="11" fill="${c}" stroke="#fff" stroke-width="3"/>`;
+      extra = `<g opacity="${cur.forces.toFixed(2)}">` + arrow([G[0] + o, G[1]], [G[0] + o, G[1] + L], GRAV, 12) + arrow([B[0] - o, B[1]], [B[0] - o, B[1] - L], RESTORE, 12) + dot(G, GRAV) + dot(B, RESTORE) +
+        weight(G[0] + 150, G[1] - 6, 66) + `<text x="${(G[0] + 196).toFixed(1)}" y="${(G[1] + 12).toFixed(1)}" class="call" fill="${GRAV}">gravity</text>` +
+        duck(B[0] - 150, B[1] + 46, 86) + `<text x="${(B[0] - 196).toFixed(1)}" y="${(B[1] + 62).toFixed(1)}" text-anchor="end" class="call" fill="${RESTORE}">buoyancy</text></g>`;
+    }
+    if (scene.names) {                                     // name the two centers, with a line to each dot
+      const g = [G[0] + 210, G[1] - 44], b = [B[0] - 205, B[1] + 118];
+      extra += `<g opacity="${Math.min(1, cur.vec * 1.5).toFixed(2)}"><line x1="${(G[0] + 14).toFixed(1)}" y1="${(G[1] - 6).toFixed(1)}" x2="${g[0] - 108}" y2="${(g[1] + 4).toFixed(1)}" stroke="${GRAV}" stroke-width="2.5"/>` +
+        `<text x="${g[0].toFixed(1)}" y="${g[1].toFixed(1)}" text-anchor="middle" class="call" fill="${GRAV}">center of gravity</text>` +
+        `<line x1="${(B[0] - 14).toFixed(1)}" y1="${(B[1] + 7).toFixed(1)}" x2="${b[0] + 60}" y2="${(b[1] - 30).toFixed(1)}" stroke="${RESTORE}" stroke-width="2.5"/>` +
+        `<text x="${b[0].toFixed(1)}" y="${b[1].toFixed(1)}" text-anchor="middle" class="call" fill="${RESTORE}">center of buoyancy</text></g>`;
+    }
+    if (scene.plumb2) {                                    // a vertical line through each center: no longer the same line
+      for (const [p, c] of [[G, GRAV], [B, RESTORE]]) extra += `<line x1="${p[0].toFixed(1)}" x2="${p[0].toFixed(1)}" y1="${WY - 330}" y2="${WY + 230}" stroke="${c}" stroke-width="3" stroke-dasharray="10 8" opacity="${(cur.vec * Math.min(1, Math.abs(cur.heel) / 12)).toFixed(2)}"/>`;
     }
     if (scene.plumb) {                                     // one center straight above the other
       const g = out.X(out.fl.G);
@@ -358,9 +393,63 @@ function gallery() {
   return s;
 }
 
-/** Simple 3-D wireframe of a hull, drawn once. */
-function drawWire(g) {
-  const yaw = 0.5, pitch = 0.36, K = 350;
+/** Four floating, left-right symmetrical shapes: a kayak, a log, a ball and a box. sp: a paddler on each. sq: a question mark over each. */
+function shapes3d(sp, sq) {
+  const yaw = 0.5, pitch = 0.36, K = 150, f = v => v.toFixed(1);
+  const cy3 = Math.cos(yaw), sy3 = Math.sin(yaw), cp = Math.cos(pitch), sn = Math.sin(pitch);
+  let s = '';
+  const cells = [[200, 190], [600, 190], [200, 500], [600, 500]];
+  const kayak = { half: x => 0.2 * (1 - Math.abs(x) ** 2.2) ** 0.9, depth: x => 0.16 * (1 - Math.abs(x) ** 4), sheer: x => 0.05 * Math.abs(x) ** 2.5 + 0.07 };
+  cells.forEach(([cx, cy], n) => {
+    const P = ([x, y, z]) => [cx + K * (x * cy3 - y * sy3), cy - K * (z * cp + (x * sy3 + y * cy3) * sn)];
+    const d = pts => 'M' + pts.map(p => P(p).map(f).join(' ')).join('L');
+    const ink = (pts, w = 3, close = false) => `<path d="${d(pts)}${close ? 'Z' : ''}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${w < 2 ? ' opacity="0.5"' : ''}/>`;
+    const wl = (pts, close = true) => `<path d="${d(pts)}${close ? 'Z' : ''}" fill="none" stroke="#3f8fc4" stroke-width="3.5" stroke-linejoin="round"/>`;
+    const ring = (fn, m = 48) => Array.from({ length: m + 1 }, (_, i) => fn((2 * Math.PI * i) / m));
+    s += `<path d="${d([[-1.25, -0.62, 0], [1.25, -0.62, 0], [1.25, 0.62, 0], [-1.25, 0.62, 0]])}Z" class="water"/>`;
+    let top = 0;                                           // height of the seat above the water
+    if (n === 0) {                                         // the kayak from before
+      const pt = (x, t) => [x, kayak.half(x) * Math.cos(t), kayak.sheer(x) - kayak.depth(x) * Math.sin(t)];
+      const xs = Array.from({ length: 61 }, (_, i) => -1 + i / 30), ts = Array.from({ length: 25 }, (_, i) => (Math.PI * i) / 24);
+      for (let i = 1; i < 10; i++) s += ink(ts.map(t => pt(-1 + i / 5, t)), 1.3);
+      s += ink(xs.map(x => pt(x, Math.PI / 2)), 1.3) + ink(xs.map(x => pt(x, 0))) + ink(xs.map(x => pt(x, Math.PI)));
+      const side = sg => xs.filter(x => kayak.sheer(x) < kayak.depth(x)).map(x => [x, sg * kayak.half(x) * Math.sqrt(1 - (kayak.sheer(x) / kayak.depth(x)) ** 2), 0]);
+      s += wl([...side(1), ...side(-1).reverse()]);
+      top = 0.04;
+    } else if (n === 1) {                                  // a log
+      const r = 0.24, zc = -0.04, h = 0.85, end = x => ring(a => [x, r * Math.cos(a), zc + r * Math.sin(a)]);
+      let lo = 0, hi = 0, best = [1e9, -1e9];              // the two outline edges: where the round side turns away from view
+      for (let i = 0; i < 72; i++) { const a = (2 * Math.PI * i) / 72, q = P([0, r * Math.cos(a), r * Math.sin(a)]), v = (q[0] - cx) * sy3 * sn + (q[1] - cy) * cy3; if (v < best[0]) { best[0] = v; lo = a; } if (v > best[1]) { best[1] = v; hi = a; } }
+      for (const a of [lo, hi]) s += ink([[-h, r * Math.cos(a), zc + r * Math.sin(a)], [h, r * Math.cos(a), zc + r * Math.sin(a)]]);
+      s += ink(end(-h), 3, true) + ink(end(h), 3, true);
+      const w = Math.sqrt(r * r - zc * zc);
+      s += wl([[-h, w, 0], [h, w, 0]], false) + wl([[-h, -w, 0], [h, -w, 0]], false) + wl([[-h, -w, 0], [-h, w, 0]], false) + wl([[h, -w, 0], [h, w, 0]], false);
+      top = zc + r;
+    } else if (n === 2) {                                  // a ball
+      const r = 0.44, zc = -0.1, c = P([0, 0, zc]), w = Math.sqrt(r * r - zc * zc);
+      s += `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(K * r)}" fill="none" stroke="${INK}" stroke-width="3"/>` + ink(ring(a => [0, r * Math.cos(a), zc + r * Math.sin(a)]), 1.3) + wl(ring(a => [w * Math.cos(a), w * Math.sin(a), 0]));
+      top = zc + r;
+    } else {                                               // a box
+      const a = 0.8, b = 0.32, z0 = -0.2, z1 = 0.17, q = z => [[-a, -b, z], [a, -b, z], [a, b, z], [-a, b, z]];
+      s += ink(q(z0), 1.3, true) + ink(q(z1), 3, true);
+      q(z0).forEach((p, i) => { s += ink([p, q(z1)[i]], i === 3 ? 1.3 : 3); });
+      s += ink([q(z0)[0], q(z0)[1], q(z0)[2]]) + wl(q(0));
+      top = z1;
+    }
+    if (sp > 0.01) {                                       // a paddler sitting on top, facing along the shape
+      const st = (a, b, w = 4) => `<line x1="${f(P(a)[0])}" y1="${f(P(a)[1])}" x2="${f(P(b)[0])}" y2="${f(P(b)[1])}" stroke="${INK}" stroke-width="${w}" stroke-linecap="round"/>`, hd = P([0, 0, top + 0.56]);
+      s += `<g opacity="${sp.toFixed(2)}">` + st([0, 0, top], [0, 0, top + 0.46]) + st([0, 0, top + 0.4], [0, 0.2, top + 0.27]) + st([0, 0, top + 0.4], [0, -0.2, top + 0.27]) +
+        st([0, -0.55, top + 0.27], [0, 0.55, top + 0.27], 2.5) + st([0, 0.45, top + 0.27], [0, 0.57, top + 0.27], 9) + st([0, -0.45, top + 0.27], [0, -0.57, top + 0.27], 9) +
+        `<circle cx="${f(hd[0])}" cy="${f(hd[1])}" r="${f(K * 0.085)}" fill="#fff" stroke="${INK}" stroke-width="4"/></g>`;
+      if (sq > 0.01) s += `<text x="${f(hd[0] + 46)}" y="${f(hd[1] + 14)}" class="sign" style="font-size:64px" fill="${INK}" opacity="${sq.toFixed(2)}">?</text>`;
+    }
+  });
+  return s;
+}
+
+/** Simple 3-D wireframe of a hull. yaw turns it; sym colours its two sides and draws the plane between them. */
+function drawWire(g, yaw = 0.5, sym = false) {
+  const pitch = 0.36, K = 350, A = '#7B3FA0', Bc = '#00875F';
   const proj = ([x, y, z]) => {
     const x1 = x * Math.cos(yaw) - y * Math.sin(yaw), y1 = x * Math.sin(yaw) + y * Math.cos(yaw);
     return [400 + K * x1, 340 - K * (z * Math.cos(pitch) + y1 * Math.sin(pitch))];
@@ -371,9 +460,11 @@ function drawWire(g) {
   const xs = Array.from({ length: 61 }, (_, i) => -1 + i / 30), ts = Array.from({ length: 25 }, (_, i) => (Math.PI * i) / 24);
   const zw = -0.07, c = 1.3, w = 0.55;
   let s = `<path d="${d([[-c, -w, zw], [c, -w, zw], [c, w, zw], [-c, w, zw]])}Z" class="water wire-water"/>`;
-  for (let i = 1; i < 14; i++) s += `<path d="${d(ts.map(t => pt(-1 + i / 7, t)))}" class="wire thin"/>`;
-  for (const t of [Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4]) s += `<path d="${d(xs.map(x => pt(x, t)))}" class="wire thin"/>`;
-  for (const t of [0, Math.PI]) s += `<path d="${d(xs.map(x => pt(x, t)))}" class="wire"/>`;
+  const col = t => (!sym || Math.abs(t - Math.PI / 2) < 1e-6 ? '' : ` style="stroke:${t < Math.PI / 2 ? A : Bc};opacity:1"`);
+  if (sym) s += `<path d="${d([[-1.12, 0, -0.22], [1.12, 0, -0.22], [1.12, 0, 0.26], [-1.12, 0, 0.26]])}Z" fill="${INK}" fill-opacity="0.07" stroke="${INK}" stroke-width="2" stroke-dasharray="9 7"/>`;
+  for (let i = 1; i < 14; i++) for (const half of sym ? [ts.slice(0, 13), ts.slice(12)] : [ts]) s += `<path d="${d(half.map(t => pt(-1 + i / 7, t)))}" class="wire thin"${col(half[6])}/>`;
+  for (const t of [Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4]) s += `<path d="${d(xs.map(x => pt(x, t)))}" class="wire thin"${col(t)}/>`;
+  for (const t of [0, Math.PI]) s += `<path d="${d(xs.map(x => pt(x, t)))}" class="wire"${col(t)}/>`;
   g.innerHTML = s;
 }
 

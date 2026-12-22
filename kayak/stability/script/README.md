@@ -26,13 +26,13 @@ This file is the script of [the stability explainer](https://aagimene.github.io/
 
 ---
 
-## Part 1. What is a kayak
+## Part 1. A Floating Symmetrical Shape (That Stays Upright) ✓
 
 ### title
 
 Diagram: text only
 
-A floating shape, that doesn’t flip over
+A Floating Symmetrical Shape (That Stays Upright)
 
 ### ask
 
@@ -46,49 +46,65 @@ What is the simplest way to define a kayak?
 
 Diagram: 3D kayak shape
 
-A kayak is a 3-dimensional, mostly static, shape
+A kayak is a 3-dimensional shape...
 
-### float
+### float   (linked to previous)
 
 ![float](thumbs/float.jpg)
 
 Diagram: 3D kayak shape, water arrives
 
-...and it has to float
+...it has to float...
 
-### log
+### sym   (linked to previous)
+
+![sym](thumbs/sym.jpg)
+
+Diagram: (animate rotation and show axis of symmetry and color code each side)
+
+...and let's also say it has to be symmetrical from left to right, so that when perfectly centered, the kayak is balanced
+
+### shapes
+
+![shapes](thumbs/shapes.jpg)
+
+Diagram: (diagram showing lots of floating 3-dimensional symmetrical shapes, log, sphere, simple kayak from earlier, rectangular prism)
+
+So far, it's easy to come up with many valid kayaks.
+
+### log   (linked to previous)
 
 ![log](thumbs/log.jpg)
 
 Diagram: a floating log, end on
 
-So is a log a kayak?
+But if you add a paddler...
 
-### rolls
+### rolls   (linked to previous)
 
 ![rolls](thumbs/rolls.jpg)
 
 Diagram: paddler on the log capsizes; speech bubble
 
-Probably, but if you try to paddle one, you’ll quickly fall
+...some of these shapes will quickly flip over
 
-### why
+### why   (linked to previous)
 
 ![why](thumbs/why.jpg)
 
-Diagram: paddler wobbling on the log
+Diagram: paddler wobbling on the log (keep the diagram from before don't reset to upright position)
 
 Why though?
 
-## Part 2. Two forces
+## Part 2. Two forces ✓
 
 ### forces
 
 ![forces](thumbs/forces.jpg)
 
-Diagram: two big labelled arrows, gravity and buoyancy
+Diagram: two big labelled arrows, gravity and buoyancy (lets use the log shape from before, just add the vector arrows. the log shape should continue to be used through part 3. lets also make the arrows originate at the center of buoyancy and center of gravity, but not intersecting, also a single big icon for each vector. the rubber ducky and a weight (trapezoid with handle and 'kg'), also "gravity" and "buoyancy" color coded to match the vectors and bolded)
 
-When sitting still, there are two forces at play: gravity and buoyancy
+When sitting still, there are two forces at play: (g:gravity) and (b:buoyancy)
 
 ### gravity
 
@@ -98,7 +114,7 @@ Diagram: paddler and hull as squares, each with a down arrow
 
 Gravity is the weight of the kayak and the paddler
 
-### buoyancy
+### buoyancy   (linked to previous)
 
 ![buoyancy](thumbs/buoyancy.jpg)
 
@@ -106,111 +122,87 @@ Diagram: rubber ducks fill the part under water, each with an up arrow
 
 Buoyancy is all the floaty bits that are submerged under the waterline, pushing upwards
 
-### cancel
+### cancel   (linked to previous)
 
 ![cancel](thumbs/cancel.jpg)
 
-Diagram: the two big arrows again, over the squares and ducks
+Diagram: the two big arrows again, over the squares and ducks (the vectors should originate at the centers here too, but again not overlapping)
 
-The kayak is floating, so the buoyancy force cancels out the gravity force.
+If the kayak is floating, that's because the buoyancy force is pushing up as much as the gravity is pushing down.
 
-### centers
+### centers   (linked to previous)
 
 ![centers](thumbs/centers.jpg)
 
-Diagram: the two centers appear, their arrows grow
+Diagram: the two centers appear, their arrows grow (bold the "center of gravity" and "center of buoyancy" and color coded, and the point centers need to be big and obvious in this diagram)
 
-Each force acts as if from a single point: the center of gravity, and the center of buoyancy.
+Each force acts as if from a single point: the (g:center of gravity), and the (b:center of buoyancy).
 
-### aligned
+### aligned   (linked to previous)
 
 ![aligned](thumbs/aligned.jpg)
 
 Diagram: dashed vertical line through both centers
 
-If one center is straight above the other, nothing tilts the kayak, and it won’t roll.
+If one center is exactly above the other, nothing tilts the kayak, and it won’t roll.
 
-### sym1
-
-![sym1](thumbs/sym1.jpg)
-
-Diagram: left half tinted, centerline
-
-For the centers to line up when the kayak sits level, it has to be the same on both sides.
-
-### sym2
-
-![sym2](thumbs/sym2.jpg)
-
-Diagram: same, with the paddler
-
-So let’s add that to our definition: a kayak is symmetrical, left to right.
-
-## Part 3. Tip it
+## Part 3. Tip it ✓
 
 ### tip
 
 ![tip](thumbs/tip.jpg)
 
-Diagram: the hull tips slowly; ducks slide to the low side
+Diagram: the hull tips slowly
 
-What we can do is tip the kayak slightly
+But in reality, a kayak is almost never perfectly centered. What matters is what happens when it's slightly tilted.
 
-### vectors
+### vectors   (linked to previous)
 
 ![vectors](thumbs/vectors.jpg)
 
-Diagram: same tilt, the two centers apart
+Diagram: same tilt, the two centers apart, diagram should have the log still
 
-The center of gravity tips over with the kayak. The center of buoyancy moves toward the side that went under.
+Here,  tilting right moves the center of gravity to the right, but the center of buoyancy does not move. Now the centers are no longer perfectly aligned.
 
-### armdef
-
-![armdef](thumbs/armdef.jpg)
-
-Diagram: the righting arm drawn and labelled
-
-The sideways distance between the two forces is the “righting arm”.
-
-### armlen
-
-![armlen](thumbs/armlen.jpg)
-
-Diagram: hull rocks; the arm grows and shrinks
-
-The longer the righting arm, the harder the two forces tilt the kayak. Its direction says which way.
-
-### righting
-
-![righting](thumbs/righting.jpg)
-
-Diagram: flat hull tilted, blue + on the arm
-
-If the center of buoyancy is further toward the low side, the forces tilt the kayak back upright. It is “righting” itself, and we count the arm as (+positive +).
-
-### capsizing
-
-![capsizing](thumbs/capsizing.jpg)
-
-Diagram: tall hull tilted, orange − on the arm
-
-But if the center of gravity is further toward the low side, they tilt it further over. It is “capsizing”, or flipping upside down, and we count the arm as (-negative −).
-
-### unstable
+### unstable   (linked to previous)
 
 ![unstable](thumbs/unstable.jpg)
 
-Diagram: tall hull tips a little, then goes over
+Diagram: diagram should show a rotational arrow of motion for the buoyancy, from its center and with its color, curving around clockwise, and one from the center/color of gravity also curving around clockwise, then again the capsize animation. should have weights and duckies from before
 
-Let’s see an example of an unstable kayak. When we tilt it slightly, the righting arm becomes (-negative), and the kayak capsizes
+Because the buoyant force is on the left going up and the gravity force is on the right going down, the bottom of the "kayak" wants to rotate upwards and the top wants to rotate downwards, or "capsize"
 
-### stable
+### righting   (linked to previous)
 
-![stable](thumbs/stable.jpg)
+![righting](thumbs/righting.jpg)
 
-Diagram: flat hull tips a little, then swings back
+Diagram: flat hull tilted, needs weights and duckies, animate the morphing of log to flat hull, and the vectors smoothly morph as well, and now the rotating arrows change direction
 
-And now a stable kayak: when we tilt it slightly, the righting arm becomes (+positive), and the kayak rights itself.
+If we modify the shape so that the center of buoyancy is further to the right than the center of gravity, the forces tilt the kayak back upright.
+
+### over   (linked to previous)
+
+![over](thumbs/over.jpg)
+
+Diagram: rotate until the buoyancy center is to the left of the center of gravity, rotational arrows change direction, then capsize animnation
+
+...but if we tilt it even more, eventually it also capsizes.
+
+### shapes2
+
+![shapes2](thumbs/shapes2.jpg)
+
+Diagram: show all the shapes again, but now with a paddler on each one of them
+
+So let's extend the definition slightly: a kayak is a 3-dimensional, floating shape, that rotates back upright when tilted slightly off-center with a paddler on top.
+
+### shapes3   (linked to previous)
+
+![shapes3](thumbs/shapes3.jpg)
+
+Diagram: add question marks to the previous
+
+..that last part makes it harder to come up with a valid kayak. So let's find out how to calculate whether it will rotate upright or capsize.
 
 ## Part 4. The stability curve
 
@@ -222,7 +214,7 @@ Diagram: the curve draws itself as the hull turns to upside down; draggable
 
 To get an idea of the stability overall, we can plot the righting arm for every tilt angle. This is our “stability curve”
 
-### crossing
+### crossing   (linked to previous)
 
 ![crossing](thumbs/crossing.jpg)
 
@@ -240,7 +232,7 @@ Diagram: three hulls side by side
 
 Using this we can make lots of different stability profiles.
 
-### rec
+### rec   (linked to previous)
 
 ![rec](thumbs/rec.jpg)
 
@@ -250,7 +242,7 @@ This is what a super-stable recreational kayak looks like.
 
 > flat bottom, wide, a high early peak in the stability chart and a high angle of capsize
 
-### sea
+### sea   (linked to previous)
 
 ![sea](thumbs/sea.jpg)
 
@@ -258,7 +250,7 @@ Diagram: sea kayak hull; two curves
 
 This is a performance sea kayak.
 
-### k1
+### k1   (linked to previous)
 
 ![k1](thumbs/k1.jpg)
 
@@ -268,7 +260,7 @@ This is an Olympic racing K1 kayak.*
 
 > * not exactly, but a skinny round kayak
 
-### all
+### all   (linked to previous)
 
 ![all](thumbs/all.jpg)
 
@@ -284,7 +276,7 @@ Diagram: sea kayak curve with primary and secondary bands
 
 You’ll often read or hear the terms primary stability and secondary stability.
 
-### primary
+### primary   (linked to previous)
 
 ![primary](thumbs/primary.jpg)
 
@@ -292,7 +284,7 @@ Diagram: hull rocks near upright; primary band lit
 
 Primary generally meaning how stable when at near 0 tilt (centered on flat water),
 
-### secondary
+### secondary   (linked to previous)
 
 ![secondary](thumbs/secondary.jpg)
 
@@ -308,7 +300,7 @@ Diagram: recreational and flat-bottom hulls, each with a small curve
 
 Recreational kayaks and other flat bottomed boats usually have high primary stability
 
-### sec
+### sec   (linked to previous)
 
 ![sec](thumbs/sec.jpg)
 
@@ -316,7 +308,7 @@ Diagram: adds chines and deep vee hulls with curves
 
 Kayaks with pronounced edges along the hull (chines), or deep v-shaped bottoms (vee keels) are usually designed to have high secondary stability
 
-### compare
+### compare   (linked to previous)
 
 ![compare](thumbs/compare.jpg)
 
@@ -334,7 +326,7 @@ Diagram: three hulls, three curves
 
 So what is the ideal stability curve?
 
-### farthest
+### farthest   (linked to previous)
 
 ![farthest](thumbs/farthest.jpg)
 
@@ -342,7 +334,7 @@ Diagram: capsize angles marked
 
 One with the highest amount of tilt until capsize?
 
-### peak
+### peak   (linked to previous)
 
 ![peak](thumbs/peak.jpg)
 
@@ -350,7 +342,7 @@ Diagram: peaks marked
 
 The one with the highest maximum righting arm?
 
-### highest
+### highest   (linked to previous)
 
 ![highest](thumbs/highest.jpg)
 
@@ -358,7 +350,7 @@ Diagram: areas shaded
 
 Or the most righting arm overall, the biggest area under the curve?
 
-### early
+### early   (linked to previous)
 
 ![early](thumbs/early.jpg)
 
@@ -366,7 +358,7 @@ Diagram: peak angles marked
 
 What’s the practical difference between having the peak righting arm at lower or higher tilt angles?
 
-### findout
+### findout   (linked to previous)
 
 ![findout](thumbs/findout.jpg)
 
@@ -407,7 +399,7 @@ Diagram: three curves
 
 As you probably experienced, when the righting arm changes quickly (like when the flat hull gets close to capsize) you need faster reaction time to correct, making it harder to balance.
 
-### slope
+### slope   (linked to previous)
 
 ![slope](thumbs/slope.jpg)
 
@@ -415,7 +407,7 @@ Diagram: slope of each curve
 
 We can derive that rate of change as the slope of the stability curve
 
-### steep
+### steep   (linked to previous)
 
 ![steep](thumbs/steep.jpg)
 
@@ -423,7 +415,7 @@ Diagram: slope of each curve
 
 A steep start feels solid on flat water, but it also makes the kayak follow every wave.
 
-### did
+### did   (linked to previous)
 
 ![did](thumbs/did.jpg)
 
@@ -470,7 +462,7 @@ Diagram: game plays itself: side current, held level
 
 First, balancing in side current on flat water
 
-### butt
+### butt   (linked to previous)
 
 ![butt](thumbs/butt.jpg)
 

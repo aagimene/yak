@@ -49,6 +49,13 @@ chunked, prioritised and confirmed by the owner.
 
 - **Storyboard artifact** (asked 2026-12-18): the owner prefers a drag-and-drop storyboard to the markdown file. It is a private Claude artifact ("Stability script storyboard") with a card per slide, linked trays for slides that flow into each other, insert, delete and in-place text editing. Edits made there still have to be applied to `kayak/stability/script/README.md` and the page. The default linked groups are a guess to be corrected by the owner.
 
+- **Storyboard Parts 1-3 incorporated** (2026-12-22): the owner edited Parts 1-3 in the storyboard; they are applied to the site and marked done there. Parts 4-9 are still to be edited by the owner. Open after this round:
+  - The title slide was deleted in the storyboard and the Part 1 heading reads like a title, so the title slide now shows that heading ("A Floating Symmetrical Shape (That Stays Upright)"). To confirm.
+  - "Righting arm" is no longer defined anywhere (the slides that defined it were removed from Part 3), but Part 4 onward still uses it and the charts are labelled with it.
+  - The removed symmetry, righting-arm, "capsizing" and "stable" slides' diagrams are still in `story.js` (`sym1`, `sym2`, `armdef`, `armlen`, `capsizing`, `stable`) for reuse.
+  - The log's centre of gravity was raised (0.32 m to 0.38 m above its keel) so the two centers separate visibly at a small tilt.
+  - Gravity is now crimson and buoyancy blue in Parts 2-3; from Part 4 on, the buoyancy arrow is still blue or orange by the arm's sign.
+
 ## Pending
 
 ### Speed chapter (not started)
@@ -79,3 +86,4 @@ chunked, prioritised and confirmed by the owner.
 | Game rebuilt as a guided walk: three hulls side by side on trochoidal waves (small, medium, large), capsize gauge, no score; erratic hull removed; challenge slides; flat water in the demo | 2026-12-17 |
 | Primary and secondary stability: band diagrams, four-hull gallery that merges into one chart, flat-bottom / chine / deep-vee hulls; new waters (wind chop, ocean swell, wave face, side current, standing wave with sunglasses) in the explainer and the demo | 2026-12-16 |
 | Reviewed script applied (61 slides): forces split into three slides, symmetry, righting arm defined with length and + / − sign, unstable and stable examples, primary / secondary after the three kayaks, stale lines fixed, three-slide review and five challenges at the end | 2026-12-18 |
+| Storyboard Parts 1-3 applied: symmetry slide with turning hull, four floating shapes (with paddlers, with question marks), the log carried through Parts 2-3, forces drawn from the two centers with weight and duck icons, coloured terms, rotation arrows, log-to-flat-hull morph, tilt-until-capsize | 2026-12-22 |

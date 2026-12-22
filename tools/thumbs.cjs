@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const p = await (await b.newContext({ viewport: { width: 900, height: 620 } })).newPage();
   await p.goto(base + 'kayak/stability/', { waitUntil: 'networkidle' });
   await p.addStyleTag({ content: '.step, header.top { visibility: hidden !important; }' });
-  const scenes = await p.evaluate(() => [...document.querySelectorAll('.step')].map(s => s.dataset.scene)), slow = new Set(['rolls', 'unstable', 'stable', 'compare', 'chart']);
+  const scenes = await p.evaluate(() => [...document.querySelectorAll('.step')].map(s => s.dataset.scene)), slow = new Set(['rolls', 'unstable', 'over', 'sym', 'compare', 'chart']);
   for (const sc of scenes) {
     await p.waitForTimeout(slow.has(sc) ? 5200 : 2600);
     const view = await p.evaluate(() => document.querySelector('.stage').dataset.view);

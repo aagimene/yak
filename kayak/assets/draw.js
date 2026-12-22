@@ -1,7 +1,7 @@
 // SVG string builders shared by the story and the playground.
 import { float, rotate, capsizeAngle } from './hydro.js';
 
-export const INK = '#16181d', RESTORE = '#0072B2', CAPSIZE = '#D55E00';
+export const INK = '#16181d', RESTORE = '#0072B2', CAPSIZE = '#D55E00', GRAV = '#C2255C';
 export const HULLS = { rec: '#7B3FA0', sea: '#B8860B', k1: '#00875F', barge: '#A0522D', chine: '#C2255C', deepv: '#0E7C86', gentle: '#3D5A80' };
 
 const n1 = v => v.toFixed(1);
@@ -26,6 +26,23 @@ export function splash(x, y, k = 1, color = '#3f8fc4') {
   return s;
 }
 
+/** A rubber duck centred near (x, y); u is its size in px. up: with a little up arrow behind it. */
+export function duck(x, yy, u, up = false) {
+  const w = Math.max(1.2, u * 0.03);
+  return `<ellipse cx="${n1(x + u * 0.08)}" cy="${n1(yy + u * 0.16)}" rx="${n1(u * 0.36)}" ry="${n1(u * 0.25)}" fill="#F6C945" stroke="#8a6a00" stroke-width="${n1(w)}"/>` +
+    `<circle cx="${n1(x + u * 0.24)}" cy="${n1(yy - u * 0.12)}" r="${n1(u * 0.19)}" fill="#F6C945" stroke="#8a6a00" stroke-width="${n1(w)}"/>` +
+    `<path d="M${n1(x + u * 0.41)} ${n1(yy - u * 0.14)}l${n1(u * 0.14)} ${n1(u * 0.05)}l${n1(-u * 0.14)} ${n1(u * 0.07)}Z" fill="#E8722A"/>` +
+    `<circle cx="${n1(x + u * 0.27)}" cy="${n1(yy - u * 0.16)}" r="${n1(Math.max(1.4, u * 0.035))}" fill="${INK}"/>` +
+    (up ? `<path d="M${n1(x - u * 0.24)} ${n1(yy - u * 0.02)}V${n1(yy - u * 0.42)}m${n1(-u * 0.11)} ${n1(u * 0.12)}l${n1(u * 0.11)} ${n1(-u * 0.13)}l${n1(u * 0.11)} ${n1(u * 0.13)}" fill="none" stroke="${RESTORE}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : '');
+}
+
+/** A weight: a trapezoid with a handle and "kg" on it, centred on (x, y), s px wide. */
+export function weight(x, y, s, color = GRAV) {
+  return `<circle cx="${n1(x)}" cy="${n1(y - s * 0.36)}" r="${n1(s * 0.15)}" fill="none" stroke="${color}" stroke-width="${n1(s * 0.09)}"/>` +
+    `<path d="M${n1(x - s * 0.5)} ${n1(y + s * 0.45)}H${n1(x + s * 0.5)}L${n1(x + s * 0.34)} ${n1(y - s * 0.25)}H${n1(x - s * 0.34)}Z" fill="${color}" stroke="${color}" stroke-width="${n1(s * 0.06)}" stroke-linejoin="round"/>` +
+    `<text x="${n1(x)}" y="${n1(y + s * 0.3)}" text-anchor="middle" font-size="${n1(s * 0.42)}" font-weight="800" fill="#fff">kg</text>`;
+}
+
 /** Curved arrow showing which way the hull will turn next. dir > 0: clockwise on screen. */
 function curl([cx, cy], dir, color) {
   const r = 30, pts = [];
@@ -47,6 +64,10 @@ function curl([cx, cy], dir, color) {
  *    ducks: the submerged area as rubber ducks, each with an up arrow (buoyancy). The same ducks
  *    as upright, shifted to fill the submerged area at this tilt, so they slide over as the hull turns.
  *    cell: size of a square or duck in metres (default 0.06).
+ *    gcol, bcol: fixed colours for gravity and buoyancy (default: ink, and blue or orange by the arm's sign).
+ *    apart: px the two arrows are pushed sideways while one center is above the other, so they don't overlap.
+ *    big: radius of the two center dots. vecW, vecLen: arrow width and length.
+ *    spin: 0..1, a curved arrow from each center showing which way its force turns the hull.
  *    calloutAt [x, y]: where the "righting arm" caption sits (an arrow runs from it to the arm);
  *    label (bool) appends the arm's length to that caption.
  */
@@ -106,7 +127,7 @@ export function sectionSVG(o) {
       for (const [y, zz] of grid(c, -0.6, 0.6, -0.1, z + 0.75, (y, q) => shell(y, q) || isMan(y, q))) {
         const [mx, my] = body([y + c / 2, zz + c / 2]);
         s += `<rect x="${n1(mx - px / 2 + 1.5)}" y="${n1(my - px / 2 + 1.5)}" width="${n1(px - 3)}" height="${n1(px - 3)}" rx="3" fill="#fff" stroke="${INK}" stroke-width="2" transform="rotate(${n1(deg)} ${n1(mx)} ${n1(my)})"/>` +
-          `<path d="M${n1(mx)} ${n1(my - px * 0.24)}V${n1(my + px * 0.2)}m${n1(-px * 0.14)} ${n1(-px * 0.14)}l${n1(px * 0.14)} ${n1(px * 0.16)}l${n1(px * 0.14)} ${n1(-px * 0.16)}" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+          `<path d="M${n1(mx)} ${n1(my - px * 0.24)}V${n1(my + px * 0.2)}m${n1(-px * 0.14)} ${n1(-px * 0.14)}l${n1(px * 0.14)} ${n1(px * 0.16)}l${n1(px * 0.14)} ${n1(-px * 0.16)}" fill="none" stroke="${o.gcol ?? INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
       }
       s += '</g>';
     }
@@ -126,11 +147,7 @@ export function sectionSVG(o) {
         const zc = zz + c / 2, [l0, r0] = chord(up.wet, zc), zn = z1 + ((zc - z0) / (up.h - z0)) * (fl.h - z1), [l1, r1] = chord(fl.wet, zn);
         if (!isFinite(l1) || !isFinite(l0)) continue;
         const [x, yy] = X([l1 + ((y + c / 2 - l0) / (r0 - l0)) * (r1 - l1), zn]);
-        s += `<ellipse cx="${n1(x + u * 0.08)}" cy="${n1(yy + u * 0.16)}" rx="${n1(u * 0.36)}" ry="${n1(u * 0.25)}" fill="#F6C945" stroke="#8a6a00" stroke-width="1.2"/>` +
-          `<circle cx="${n1(x + u * 0.24)}" cy="${n1(yy - u * 0.12)}" r="${n1(u * 0.19)}" fill="#F6C945" stroke="#8a6a00" stroke-width="1.2"/>` +
-          `<path d="M${n1(x + u * 0.41)} ${n1(yy - u * 0.14)}l${n1(u * 0.14)} ${n1(u * 0.05)}l${n1(-u * 0.14)} ${n1(u * 0.07)}Z" fill="#E8722A"/>` +
-          `<circle cx="${n1(x + u * 0.27)}" cy="${n1(yy - u * 0.16)}" r="1.4" fill="${INK}"/>` +
-          `<path d="M${n1(x - u * 0.24)} ${n1(yy - u * 0.02)}V${n1(yy - u * 0.42)}m${n1(-u * 0.11)} ${n1(u * 0.12)}l${n1(u * 0.11)} ${n1(-u * 0.13)}l${n1(u * 0.11)} ${n1(u * 0.13)}" fill="none" stroke="${RESTORE}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+        s += duck(x, yy, u, true);
       }
       s += '</g>';
     }
@@ -151,11 +168,26 @@ export function sectionSVG(o) {
     s += '</g>';
   }
   if (o.vec > 0.01) {
-    const len = 84 * Math.min(1, o.vec);                  // the arrows grow from their point outwards
-    s += `<g opacity="${Math.min(1, o.vec * 2.5).toFixed(2)}">` + arrow(G, [G[0], G[1] + len], INK) + arrow(B, [B[0], B[1] - len], tone) +
-      `<circle cx="${n1(G[0])}" cy="${n1(G[1])}" r="8" fill="${INK}"/><circle cx="${n1(B[0])}" cy="${n1(B[1])}" r="8" fill="${tone}"/>` +
-      `<text x="${n1(G[0] - 16)}" y="${n1(G[1] + 6)}" text-anchor="end" class="sym" fill="${INK}">G</text>` +
-      `<text x="${n1(B[0] + 16)}" y="${n1(B[1] + 8)}" class="sym" fill="${tone}">B</text></g>`;
+    const len = (o.vecLen ?? 84) * Math.min(1, o.vec);    // the arrows grow from their point outwards
+    const gc = o.gcol ?? INK, bc = o.bcol ?? tone, r = o.big ?? 8, w = o.vecW ?? 4;
+    const off = o.apart ? o.apart * Math.max(0, 1 - Math.abs(B[0] - G[0]) / (2 * o.apart)) : 0;
+    s += `<g opacity="${Math.min(1, o.vec * 2.5).toFixed(2)}">` + arrow([G[0] + off, G[1]], [G[0] + off, G[1] + len], gc, w) + arrow([B[0] - off, B[1]], [B[0] - off, B[1] - len], bc, w) +
+      `<circle cx="${n1(G[0])}" cy="${n1(G[1])}" r="${r}" fill="${gc}" stroke="#fff" stroke-width="${o.big ? 3 : 0}"/><circle cx="${n1(B[0])}" cy="${n1(B[1])}" r="${r}" fill="${bc}" stroke="#fff" stroke-width="${o.big ? 3 : 0}"/>` +
+      (o.big ? '' : `<text x="${n1(G[0] - 16)}" y="${n1(G[1] + 6)}" text-anchor="end" class="sym" fill="${gc}">G</text>` +
+      `<text x="${n1(B[0] + 16)}" y="${n1(B[1] + 8)}" class="sym" fill="${bc}">B</text>`) + '</g>';
+  }
+  if (o.spin > 0.01) {
+    // Each force turns the hull about the point midway between them: an arc from each center, the way it pushes.
+    const M = [(B[0] + G[0]) / 2, (B[1] + G[1]) / 2], sep = B[0] - G[0], k = Math.min(1, Math.abs(sep) / 8), dir = sep < 0 ? 1 : -1;
+    if (k > 0.05) {
+      s += `<g opacity="${(o.spin * k).toFixed(2)}">`;
+      for (const [P, c] of [[G, o.gcol ?? INK], [B, o.bcol ?? tone]]) {
+        const rr = Math.hypot(P[0] - M[0], P[1] - M[1]), a0 = Math.atan2(P[1] - M[1], P[0] - M[0]), pts = [];
+        for (let i = 0; i <= 20; i++) { const a = a0 + dir * (0.3 + 1.25 * (i / 20)); pts.push([M[0] + rr * Math.cos(a), M[1] + rr * Math.sin(a)]); }
+        s += `<path d="M${pts.slice(0, -2).map(p => n1(p[0]) + ' ' + n1(p[1])).join('L')}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>` + arrow(pts[17], pts[20], c, 6);
+      }
+      s += '</g>';
+    }
   }
   if (o.paddler > 0.01) {                                // the splash as the paddler goes in (or comes out)
     const k = Math.max(0, 1 - Math.abs(tiltDeg - 100) / 50);

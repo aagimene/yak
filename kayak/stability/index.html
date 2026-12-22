@@ -46,7 +46,7 @@
     <div class="arena"></div>
 
     <section class="step big" data-scene="title">
-      <h1>A floating shape, that doesn’t flip over</h1>
+      <h1>A Floating Symmetrical Shape (That Stays Upright)</h1>
     </section>
 
     <section class="step" data-scene="ask">
@@ -54,19 +54,27 @@
     </section>
 
     <section class="step" data-scene="solid">
-      <p>A kayak is a 3-dimensional, mostly static, shape</p>
+      <p>A kayak is a 3-dimensional shape...</p>
     </section>
 
     <section class="step" data-scene="float">
-      <p>...and it has to float</p>
+      <p>...it has to float...</p>
+    </section>
+
+    <section class="step" data-scene="sym">
+      <p>...and let's also say it has to be symmetrical from left to right, so that when perfectly centered, the kayak is balanced</p>
+    </section>
+
+    <section class="step" data-scene="shapes">
+      <p>So far, it's easy to come up with many valid kayaks.</p>
     </section>
 
     <section class="step" data-scene="log">
-      <p>So is a log a kayak?</p>
+      <p>But if you add a paddler...</p>
     </section>
 
     <section class="step" data-scene="rolls">
-      <p>Probably, but if you try to paddle one, you’ll quickly fall</p>
+      <p>...some of these shapes will quickly flip over</p>
     </section>
 
     <section class="step" data-scene="why">
@@ -74,7 +82,7 @@
     </section>
 
     <section class="step" data-scene="forces">
-      <p>When sitting still, there are two forces at play: gravity and buoyancy</p>
+      <p>When sitting still, there are two forces at play: <b class="grav">gravity</b> and <b class="buoy">buoyancy</b></p>
     </section>
 
     <section class="step" data-scene="gravity">
@@ -86,55 +94,43 @@
     </section>
 
     <section class="step" data-scene="cancel">
-      <p>The kayak is floating, so the buoyancy force cancels out the gravity force.</p>
+      <p>If the kayak is floating, that's because the buoyancy force is pushing up as much as the gravity is pushing down.</p>
     </section>
 
     <section class="step" data-scene="centers">
-      <p>Each force acts as if from a single point: the center of gravity, and the center of buoyancy.</p>
+      <p>Each force acts as if from a single point: the <b class="grav">center of gravity</b>, and the <b class="buoy">center of buoyancy</b>.</p>
     </section>
 
     <section class="step" data-scene="aligned">
-      <p>If one center is straight above the other, nothing tilts the kayak, and it won’t roll.</p>
-    </section>
-
-    <section class="step" data-scene="sym1">
-      <p>For the centers to line up when the kayak sits level, it has to be the same on both sides.</p>
-    </section>
-
-    <section class="step" data-scene="sym2">
-      <p>So let’s add that to our definition: a kayak is symmetrical, left to right.</p>
+      <p>If one center is exactly above the other, nothing tilts the kayak, and it won’t roll.</p>
     </section>
 
     <section class="step" data-scene="tip">
-      <p>What we can do is tip the kayak slightly</p>
+      <p>But in reality, a kayak is almost never perfectly centered. What matters is what happens when it's slightly tilted.</p>
     </section>
 
     <section class="step" data-scene="vectors">
-      <p>The center of gravity tips over with the kayak. The center of buoyancy moves toward the side that went under.</p>
-    </section>
-
-    <section class="step" data-scene="armdef">
-      <p>The sideways distance between the two forces is the “righting arm”.</p>
-    </section>
-
-    <section class="step" data-scene="armlen">
-      <p>The longer the righting arm, the harder the two forces tilt the kayak. Its direction says which way.</p>
-    </section>
-
-    <section class="step" data-scene="righting">
-      <p>If the center of buoyancy is further toward the low side, the forces tilt the kayak back upright. It is “righting” itself, and we count the arm as <span class="pos">positive +</span>.</p>
-    </section>
-
-    <section class="step" data-scene="capsizing">
-      <p>But if the center of gravity is further toward the low side, they tilt it further over. It is “capsizing”, or flipping upside down, and we count the arm as <span class="neg">negative −</span>.</p>
+      <p>Here,  tilting right moves the center of gravity to the right, but the center of buoyancy does not move. Now the centers are no longer perfectly aligned.</p>
     </section>
 
     <section class="step" data-scene="unstable">
-      <p>Let’s see an example of an unstable kayak. When we tilt it slightly, the righting arm becomes <span class="neg">negative</span>, and the kayak capsizes</p>
+      <p>Because the buoyant force is on the left going up and the gravity force is on the right going down, the bottom of the "kayak" wants to rotate upwards and the top wants to rotate downwards, or "capsize"</p>
     </section>
 
-    <section class="step" data-scene="stable">
-      <p>And now a stable kayak: when we tilt it slightly, the righting arm becomes <span class="pos">positive</span>, and the kayak rights itself.</p>
+    <section class="step" data-scene="righting">
+      <p>If we modify the shape so that the center of buoyancy is further to the right than the center of gravity, the forces tilt the kayak back upright.</p>
+    </section>
+
+    <section class="step" data-scene="over">
+      <p>...but if we tilt it even more, eventually it also capsizes.</p>
+    </section>
+
+    <section class="step" data-scene="shapes2">
+      <p>So let's extend the definition slightly: a kayak is a 3-dimensional, floating shape, that rotates back upright when tilted slightly off-center with a paddler on top.</p>
+    </section>
+
+    <section class="step" data-scene="shapes3">
+      <p>..that last part makes it harder to come up with a valid kayak. So let's find out how to calculate whether it will rotate upright or capsize.</p>
     </section>
 
     <section class="step" data-scene="chart">
