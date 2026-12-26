@@ -93,3 +93,5 @@ chunked, prioritised and confirmed by the owner.
 | Part 4 opening: wrench slides (`measure` to `rightingarm`), negative arm slide, new stability curve and comparison text; Parts 2-3 arrows in line, tips touching | 2026-12-26 |
 | Part 4 wrench: the force arrows stay on through the zoom and slide to the wrench's ends, then the wrench is drawn; open-end jaws with a hex slot on its two ends | 2026-12-26 |
 | Part 3 `righting`: the kayak swings back upright, overshoots and settles with a few shrinking wobbles | 2026-12-26 |
+| Part 4 wrench: its heads keep one size as its length changes; closer camera on `longer` and `rightingarm` | 2026-12-26 |
+| Stability curve: "+ righting" label moved beside the curve so nothing overlaps it | 2026-12-26 |

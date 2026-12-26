@@ -273,6 +273,11 @@ export function chartSVG(o) {
       const a = r.pts[0], b = r.pts[r.pts.length - 1], ext = r.pts.reduce((m, p) => (Math.abs(p.gz) > Math.abs(m.gz) ? p : m));
       if (b.deg - a.deg < 12) continue;
       const ty = Math.max(T + 22, Math.min(Bm - 10, y(ext.gz * 0.42) + 8));
+      if (r.pos && x(b.deg) - x(a.deg) < 190 && x(b.deg) + 190 < R) {      // too narrow for the words: beside the curve, pointing in
+        const ly = y(ext.gz * 0.62), lx = x(b.deg) + 52;
+        s += arrow([lx - 8, ly], [x((a.deg + b.deg) / 2), ly], RESTORE, 2.5) + `<text x="${n1(lx)}" y="${n1(ly + 8)}" class="zone" fill="${RESTORE}">+ righting</text>`;
+        continue;
+      }
       s += `<text x="${n1(x((a.deg + b.deg) / 2))}" y="${n1(ty)}" text-anchor="middle" class="zone" fill="${r.pos ? RESTORE : CAPSIZE}">${r.pos ? '+ righting' : '− capsizing'}</text>`;
     }
     if (o.marks === 'capsize') {

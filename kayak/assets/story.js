@@ -47,9 +47,9 @@ const SCENES = {
   measure:  { view: 'section', shape: 'flat', S: 440, paddler: 1, vec: 1, heel: 20, duo: true },
   wrench:   { view: 'section', shape: 'flat', S: 3000, zoom: 1, paddler: 1, heel: 20, vec: 1, hold: 1, wrench: 1, formMs: 1500, duo: true },
   hands:    { view: 'section', shape: 'flat', S: 3000, zoom: 1, paddler: 1, heel: 20, vec: 1, hold: 1, wrench: 1, icons: 1, formMs: 1500, duo: true },
-  longer:   { view: 'section', shape: 'flat', S: 520, paddler: 0.35, heel: 20, vec: 1, hold: 1, wrench: 1, formMs: 1500, anim: 'widen', duo: true },
+  longer:   { view: 'section', shape: 'flat', S: 900, zoom: 0.3, paddler: 0.35, heel: 20, vec: 1, hold: 1, wrench: 1, formMs: 1500, anim: 'widen', duo: true },
   constant: { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, anim: 'rock', amp: 20, duo: true },
-  rightingarm: { view: 'section', shape: 'flat', S: 520, paddler: 0.35, heel: 18, vec: 1, hold: 1, wrench: 1, anim: 'swing', plainAt: 5, duo: true },
+  rightingarm: { view: 'section', shape: 'flat', S: 900, zoom: 0.3, paddler: 0.35, heel: 22, vec: 1, hold: 1, wrench: 1, anim: 'swing', plainAt: 5, duo: true },
   negative: { view: 'section', shape: 'flat', S: 390, paddler: 0.35, heel: 62, heelMs: 3200, vec: 1, hold: 1, wrench: 1, plain: 1, anim: 'capsize', wait: 2.6, duo: true },
   // Earlier versions of the righting-arm slides, kept for reuse.
   armdef:   { view: 'section', shape: 'boat', S: 540, paddler: 0.15, vec: 1, arm: 1, heel: 18 },
@@ -262,7 +262,7 @@ function frame(now) {
         cur.heel = scene.anim === 'rock' ? (scene.amp ?? 7) * Math.sin(t * (scene.amp ? 1.1 : 1.6)) : 34 + 10 * Math.sin(t * 1.3);
         busy = true;
       } else if (scene.anim === 'swing') {                 // the arm grows and shrinks with the tilt
-        cur.heel = 18 + 13 * Math.sin(t * 1.1);
+        cur.heel = scene.heel + 14 * Math.sin(t * 1.1);
         if (scene.plainAt) cur.plain = ease(Math.min(1, Math.max(0, t - scene.plainAt)));
         busy = true;
       } else if (scene.anim === 'settle') {                // let go: it swings back upright and comes to rest
@@ -298,28 +298,31 @@ const REACH = (() => { const s = SHAPES.log, f = float(section(s), s.A, s.kg, 0)
 
 /** Gravity and buoyancy in Parts 2 to 4: a dot at each center and an arrow of fixed length. cur.hold slides the arrows along their lines of action to height y. */
 function forcesSVG(G, B, y, { vec, hold, zoom }, apart = 0) {
-  const f = v => v.toFixed(1), off = apart ? apart * Math.max(0, 1 - Math.abs(B[0] - G[0]) / (2 * apart)) : 0, len = (REACH + 50 * zoom) * Math.min(1, vec);
+  const f = v => v.toFixed(1), off = apart ? apart * Math.max(0, 1 - Math.abs(B[0] - G[0]) / (2 * apart)) : 0, len = (REACH + 50 * zoom) * Math.min(1, vec), wide = 7 - 3 * hold + 9 * zoom * zoom;
   let s = `<g opacity="${Math.min(1, vec * 2.5).toFixed(2)}">`;
   if (hold > 0) for (const [p, c] of [[G, GRAV], [B, RESTORE]]) s += `<line x1="${f(p[0])}" x2="${f(p[0])}" y1="${f(y - 230)}" y2="${f(y + 230)}" stroke="${c}" stroke-width="2.5" stroke-dasharray="9 8" opacity="${(0.6 * hold).toFixed(2)}"/>`;
   const at = (p, dx) => [p[0] + dx, p[1] + (y - p[1]) * hold], g = at(G, off), b = at(B, -off);
-  s += arrow(g, [g[0], g[1] + len], GRAV, 7 + 6 * zoom) + arrow(b, [b[0], b[1] - len], RESTORE, 7 + 6 * zoom);
+  s += arrow(g, [g[0], g[1] + len], GRAV, wide) + arrow(b, [b[0], b[1] - len], RESTORE, wide);
   for (const [p, c] of [[G, GRAV], [B, RESTORE]]) s += `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="11" fill="${c}" stroke="#fff" stroke-width="3" opacity="${(1 - zoom).toFixed(2)}"/>`;
   return s + '</g>';
 }
 
 /** The wrench between the two forces, bolt halfway, an open hex jaw at each end. a: end under gravity, b: end under buoyancy (screen px). */
-function wrenchSVG(a, b, y, { wrench, icons, plain, zoom }, deg) {
-  const f = v => v.toFixed(1), len = Math.abs(b - a), m = (a + b) / 2, big = 0.55 + 0.45 * zoom, sg = b >= a ? 1 : -1;
-  const r = Math.min(38 * big, len * 0.22), w = Math.min(26 * big, r * 1.1), R = Math.min(40 * big, len * 0.24), nut = [0, 1, 2, 3, 4, 5].map(i => { const t = ((60 * i - deg) * Math.PI) / 180; return `${f(m + r * 0.58 * Math.cos(t))} ${f(y + r * 0.58 * Math.sin(t))}`; }).join('L');
+function wrenchSVG(a, b, y, { wrench, icons, plain, S }, deg) {
+  const f = v => v.toFixed(1), len = Math.abs(b - a), m = (a + b) / 2, k = S / 3000, sg = b >= a ? 1 : -1;
+  const r = 28 * k, w = 22 * k, R = 40 * k, line = Math.max(plain, 1 - Math.min(1, Math.max(0, len / k - 130) / 20)), nut = [0, 1, 2, 3, 4, 5].map(i => { const t = ((60 * i - deg) * Math.PI) / 180; return `${f(m + r * 0.58 * Math.cos(t))} ${f(y + r * 0.58 * Math.sin(t))}`; }).join('L');
+  // The heads keep one size whatever the wrench's length (k follows the camera only), so a longer wrench reads as longer.
+  // Too short for its heads to fit (only in passing between slides), the wrench fades to a plain line.
   // An open-end jaw: a round head with a hex slot cut into its outer side, two parallel flats and a pointed back.
   // The hex is centred on the wrench's end, where the force acts.
   const jaw = (x, d) => { const h = 0.44 * R, tx = f(x + 0.45 * R * d), cx = f(x - 0.577 * h * d), k = d > 0 ? 0 : 1; return `<path d="M${tx} ${f(y - h)}V${f(y - 0.661 * R)}A${f(R)} ${f(R)} 0 1 ${k} ${tx} ${f(y + 0.661 * R)}V${f(y + h)}L${cx} ${f(y + h)}L${f(x - 1.155 * h * d)} ${f(y)}L${cx} ${f(y - h)}Z" fill="#5B3FA8"/>`; };
   const tone = b - a >= 0 ? RESTORE : CAPSIZE, bar = (c, wd, op) => `<line x1="${f(a)}" x2="${f(b)}" y1="${f(y)}" y2="${f(y)}" stroke="${c}" stroke-width="${f(wd)}" stroke-linecap="round" opacity="${op.toFixed(2)}"/>`;
   let s = `<g opacity="${wrench.toFixed(2)}">`;
-  if (plain < 1) s += `<g opacity="${(1 - plain).toFixed(2)}"><line x1="${f(a + sg * R)}" x2="${f(b - sg * R)}" y1="${f(y)}" y2="${f(y)}" stroke="#5B3FA8" stroke-width="${f(w)}"/>${jaw(a, -sg)}${jaw(b, sg)}<circle cx="${f(m)}" cy="${f(y)}" r="${f(r)}" fill="#5B3FA8"/><path d="M${nut}Z" fill="#fff"/></g>`;
+  if (line < 1) s += `<g opacity="${(1 - line).toFixed(2)}"><line x1="${f(a + sg * R)}" x2="${f(b - sg * R)}" y1="${f(y)}" y2="${f(y)}" stroke="#5B3FA8" stroke-width="${f(w)}"/>${jaw(a, -sg)}${jaw(b, sg)}<circle cx="${f(m)}" cy="${f(y)}" r="${f(r)}" fill="#5B3FA8"/><path d="M${nut}Z" fill="#fff"/></g>`;
+  if (line > 0) s += bar(tone, 10, line);
   if (plain > 0) {
     const ty = y + 200;
-    s += bar(tone, 10, plain) + `<g opacity="${(plain * Math.min(1, len / 8)).toFixed(2)}"><text x="190" y="${f(ty)}" text-anchor="middle" class="call" fill="${tone}">righting arm ${b - a >= 0 ? '+' : '−'}</text>` + arrow([250, ty - 34], [m - 14, y + 12], tone, 2.5) + '</g>';
+    s += `<g opacity="${(plain * Math.min(1, len / 8)).toFixed(2)}"><text x="190" y="${f(ty)}" text-anchor="middle" class="call" fill="${tone}">righting arm ${b - a >= 0 ? '+' : '−'}</text>` + arrow([250, ty - 34], [m - 14, y + 12], tone, 2.5) + '</g>';
   }
   if (icons > 0) {
     s += `<g opacity="${icons.toFixed(2)}">` + weight(a - sg * 92, y + 70, 74) + `<text x="${f(a - sg * 92)}" y="${f(y + 146)}" text-anchor="middle" class="call" fill="${GRAV}">weight</text>` +
