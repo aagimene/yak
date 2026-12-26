@@ -40,7 +40,7 @@ const SCENES = {
   tip:      { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 20, heelMs: 1900, duo: true },
   vectors:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 20, heelMs: 1900, plumb2: true, duo: true },
   unstable: { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, heelMs: 900, anim: 'capsize', wait: 2.6, duo: true },
-  righting: { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, heelMs: 900, duo: true },
+  righting: { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, heelMs: 900, anim: 'settle', wait: 2.2, period: 1.1, damp: 1.5, duo: true },
   over:     { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, anim: 'tipover', duo: true, apart: 11 },
   // Measuring stability: the two forces as hands on a wrench whose length is the righting arm.
   // zoom: the camera moves to the wrench. hold: the two arrows slide along their own lines to the wrench's ends. icons: name the two hands. plain: the wrench becomes the labelled arm.
@@ -266,9 +266,10 @@ function frame(now) {
         if (scene.plainAt) cur.plain = ease(Math.min(1, Math.max(0, t - scene.plainAt)));
         busy = true;
       } else if (scene.anim === 'settle') {                // let go: it swings back upright and comes to rest
-        const u = Math.max(0, t - 1.8);
-        cur.heel = (scene.heel ?? 0) * Math.exp(-0.8 * u);
-        busy = u < 6;
+        // With a period it overshoots and wobbles a few times first, each swing smaller than the last.
+        const u = Math.max(0, t - (scene.wait ?? 1.8)), k = scene.damp ?? 0.8, w = scene.period ? (2 * Math.PI) / scene.period : 0;
+        busy = u < 5;
+        cur.heel = busy ? (scene.heel ?? 0) * Math.exp(-k * u) * (w ? Math.cos(w * u) + (k / w) * Math.sin(w * u) : 1) : 0;
       } else if (scene.anim === 'wobble') {
         cur.heel = 4 * Math.sin(t * 2.2);
         busy = true;
