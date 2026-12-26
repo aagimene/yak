@@ -102,7 +102,7 @@ Why though?
 
 ![forces](thumbs/forces.jpg)
 
-Diagram: two big labelled arrows, gravity and buoyancy (lets use the log shape from before, just add the vector arrows. the log shape should continue to be used through part 3. lets also make the arrows originate at the center of buoyancy and center of gravity, but not intersecting, also a single big icon for each vector. the rubber ducky and a weight (trapezoid with handle and 'kg'), also "gravity" and "buoyancy" color coded to match the vectors and bolded)
+Diagram: two big labelled arrows, gravity and buoyancy (lets use the log shape from before, just add the vector arrows. the log shape should continue to be used through part 3. lets also make the arrows originate at the center of buoyancy and center of gravity, but not intersecting, also a single big icon for each vector. the rubber ducky and a weight (trapezoid with handle and 'kg'), also "gravity" and "buoyancy" color coded to match the vectors and bolded) arrows need to be horizontally aligned, ok to move the COG higher up in order to make space to illustrate, arrow tips should point to each other and "touch tips" perfectly in line
 
 When sitting still, there are two forces at play: (g:gravity) and (b:buoyancy)
 
@@ -126,7 +126,7 @@ Buoyancy is all the floaty bits that are submerged under the waterline, pushing 
 
 ![cancel](thumbs/cancel.jpg)
 
-Diagram: the two big arrows again, over the squares and ducks (the vectors should originate at the centers here too, but again not overlapping)
+Diagram: the two big arrows again, over the squares and ducks (the vectors should originate at the centers here too, but again not overlapping) again, should be horizontaly aligned arrows
 
 If the kayak is floating, that's because the buoyancy force is pushing up as much as the gravity is pushing down.
 
@@ -134,7 +134,7 @@ If the kayak is floating, that's because the buoyancy force is pushing up as muc
 
 ![centers](thumbs/centers.jpg)
 
-Diagram: the two centers appear, their arrows grow (bold the "center of gravity" and "center of buoyancy" and color coded, and the point centers need to be big and obvious in this diagram)
+Diagram: the two centers appear, their arrows grow (bold the "center of gravity" and "center of buoyancy" and color coded, and the point centers need to be big and obvious in this diagram) aligned arrows
 
 Each force acts as if from a single point: the (g:center of gravity), and the (b:center of buoyancy).
 
@@ -142,7 +142,7 @@ Each force acts as if from a single point: the (g:center of gravity), and the (b
 
 ![aligned](thumbs/aligned.jpg)
 
-Diagram: dashed vertical line through both centers
+Diagram: dashed vertical line through both centers aloigned arrows
 
 If one center is exactly above the other, nothing tilts the kayak, and it won’t roll.
 
@@ -152,7 +152,7 @@ If one center is exactly above the other, nothing tilts the kayak, and it won’
 
 ![tip](thumbs/tip.jpg)
 
-Diagram: the hull tips slowly
+Diagram: the hull tips slowly start with exact same aligned arrows, then the cog one moves
 
 But in reality, a kayak is almost never perfectly centered. What matters is what happens when it's slightly tilted.
 
@@ -204,7 +204,63 @@ Diagram: add question marks to the previous
 
 ..that last part makes it harder to come up with a valid kayak. So let's find out how to calculate whether it will rotate upright or capsize.
 
-## Part 4. The stability curve
+## Part 4. Measuring Stability
+
+### measure
+
+![measure](thumbs/measure.jpg)
+
+Diagram: back to the tilted kayak
+
+if we go back to the slightly tilted kayak, lets measure exactly how much it's being rotated back upright
+
+### wrench   (linked to previous)
+
+![wrench](thumbs/wrench.jpg)
+
+Diagram: zoom in halfway between the two forces: a wrench appears there, with a bolt in the middle, gravity pulling down on its left end and buoyancy pushing up on its right end
+
+When the buoyancy and gravity forces are not aligned, they tilt the kayak, like two hands turning a wrench.
+
+### hands   (linked to previous)
+
+![hands](thumbs/hands.jpg)
+
+Diagram: same zoom; the two arrows grow from the ends of the wrench, equal length, with the weight and duck icons
+
+The force pushing down on one side is the total (g:weight), and the force pushing up on the other side is the total (b:buoyancy).
+
+### longer   (linked to previous)
+
+![longer](thumbs/longer.jpg)
+
+Diagram: zoom back out; the hull morphs wider and the wrench grows with it, the two arrows stay the same size
+
+The longer the wrench, the harder the same forces tilt the kayak.
+
+### constant   (linked to previous)
+
+![constant](thumbs/constant.jpg)
+
+Diagram: the kayak rocks slowly; weights and duckies on, the same duckies move from side to side, none added or removed
+
+The total weight is constant, and so is the submerged volume: tilting the kayak moves the duckies, but never adds or removes any.
+
+### rightingarm   (linked to previous)
+
+![rightingarm](thumbs/rightingarm.jpg)
+
+Diagram: duckies fade; only the wrench length changes as the kayak tilts, then the wrench becomes a plain line labelled "righting arm"
+
+So the only thing that changes how hard the kayak tilts is the length of the wrench. We call that length the “righting arm”.
+
+### negative   (linked to previous)
+
+![negative](thumbs/negative.jpg)
+
+Diagram: the kayak tilts further until the two hands swap sides; the righting arm turns orange with a minus sign, then the kayak capsizes
+
+If the hands swap sides, the wrench tilts the kayak over instead, and we count the righting arm as (-negative).
 
 ### chart
 
@@ -212,7 +268,7 @@ Diagram: add question marks to the previous
 
 Diagram: the curve draws itself as the hull turns to upside down; draggable
 
-To get an idea of the stability overall, we can plot the righting arm for every tilt angle. This is our “stability curve”
+Now if we plot the righting arm for every angle of tilt, we get the full picture of stability: the stability curve, or stability profile.
 
 ### crossing   (linked to previous)
 
@@ -266,7 +322,7 @@ This is an Olympic racing K1 kayak.*
 
 Diagram: three hulls, three curves
 
-Here are all three righting arm curves on one chart.
+Here are their stability profiles compared on a single chart.
 
 ### terms
 

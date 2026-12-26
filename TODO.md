@@ -56,8 +56,8 @@ chunked, prioritised and confirmed by the owner.
   - The log's centre of gravity was raised (0.32 m to 0.38 m above its keel) so the two centers separate visibly at a small tilt.
   - Gravity is now crimson and buoyancy blue in Parts 2-3; from Part 4 on, the buoyancy arrow is still blue or orange by the arm's sign.
 
-- **Part 4 opening, and wording rule** (2026-12-26): always say "tilt", never "twist". The righting arm is introduced as the length of a two-handed wrench between the two forces, named right after explaining that weight and submerged volume are constant. Drafted in the storyboard (`measure`, `wrench`, `hands`, `longer`, `constant`, `rightingarm`) for the owner's review; not on the site. The wrench's bolt is drawn halfway between the forces: the true turning point moves as the hull tilts, and the tilting effect is the same about any point.
-- **Part 2-3 diagram notes added by the owner in the storyboard, not yet on the site**: on `forces`, `cancel`, `centers` and `aligned` the two arrows should be in line with each other, tips touching (the center of gravity may move higher to make room); `tip` starts from those aligned arrows, then the center of gravity moves.
+- **Wording rule** (2026-12-26): always say "tilt", never "twist".
+- **Part 4 wrench slides and in-line arrows are on the site** (2026-12-26). Open: "rotated" / "rotate" still appear in `measure` and in Part 3, to be decided by the owner; Part 4 is not marked done in the storyboard. The wrench's bolt is drawn halfway between the forces: the true turning point moves as the hull tilts, and the tilting effect is the same about any point. The log's center of gravity is now 0.50 m above its keel, to make room for arrows that meet tip to tip.
 
 ## Pending
 
@@ -90,3 +90,4 @@ chunked, prioritised and confirmed by the owner.
 | Primary and secondary stability: band diagrams, four-hull gallery that merges into one chart, flat-bottom / chine / deep-vee hulls; new waters (wind chop, ocean swell, wave face, side current, standing wave with sunglasses) in the explainer and the demo | 2026-12-16 |
 | Reviewed script applied (61 slides): forces split into three slides, symmetry, righting arm defined with length and + / − sign, unstable and stable examples, primary / secondary after the three kayaks, stale lines fixed, three-slide review and five challenges at the end | 2026-12-18 |
 | Storyboard Parts 1-3 applied: symmetry slide with turning hull, four floating shapes (with paddlers, with question marks), the log carried through Parts 2-3, forces drawn from the two centers with weight and duck icons, coloured terms, rotation arrows, log-to-flat-hull morph, tilt-until-capsize | 2026-12-22 |
+| Part 4 opening: wrench slides (`measure` to `rightingarm`), negative arm slide, new stability curve and comparison text; Parts 2-3 arrows in line, tips touching | 2026-12-26 |

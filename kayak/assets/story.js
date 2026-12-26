@@ -1,8 +1,8 @@
 // Scroll-driven story: a pinned stage whose diagram follows the active step.
 // One scroll gesture = one step (CSS scroll snap), and a step's changes play
 // one after another rather than all at once.
-import { section, gzCurve, capsizeAngle } from './hydro.js';
-import { sectionSVG, chartSVG, arrow, duck, weight, INK, HULLS, RESTORE, GRAV } from './draw.js';
+import { section, float, gzCurve, capsizeAngle } from './hydro.js';
+import { sectionSVG, chartSVG, arrow, duck, weight, INK, HULLS, RESTORE, CAPSIZE, GRAV } from './draw.js';
 import { SHAPES, LABELS, hullPoly } from './shapes.js';
 import { createGame, survived } from './game.js';
 
@@ -41,7 +41,16 @@ const SCENES = {
   vectors:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, heel: 20, heelMs: 1900, plumb2: true, duo: true },
   unstable: { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, heelMs: 900, anim: 'capsize', wait: 2.6, duo: true },
   righting: { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, heelMs: 900, duo: true },
-  over:     { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, anim: 'tipover', duo: true },
+  over:     { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, spin: 1, heel: 20, anim: 'tipover', duo: true, apart: 11 },
+  // Measuring stability: the two forces as hands on a wrench whose length is the righting arm.
+  // zoom: the camera moves to the wrench. icons: name the two hands. plain: the wrench becomes the labelled arm.
+  measure:  { view: 'section', shape: 'flat', S: 440, paddler: 1, vec: 1, heel: 20, duo: true },
+  wrench:   { view: 'section', shape: 'flat', S: 3000, zoom: 1, paddler: 1, heel: 20, wrench: 1, formMs: 1500, duo: true },
+  hands:    { view: 'section', shape: 'flat', S: 3000, zoom: 1, paddler: 1, heel: 20, wrench: 1, icons: 1, formMs: 1500, duo: true },
+  longer:   { view: 'section', shape: 'flat', S: 520, paddler: 0.35, heel: 20, wrench: 1, formMs: 1500, anim: 'widen', duo: true },
+  constant: { view: 'section', shape: 'flat', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, anim: 'rock', amp: 20, duo: true },
+  rightingarm: { view: 'section', shape: 'flat', S: 520, paddler: 0.35, heel: 18, wrench: 1, anim: 'swing', plainAt: 5, duo: true },
+  negative: { view: 'section', shape: 'flat', S: 390, paddler: 0.35, heel: 62, heelMs: 3200, wrench: 1, plain: 1, anim: 'capsize', wait: 2.6, duo: true },
   // Earlier versions of the righting-arm slides, kept for reuse.
   armdef:   { view: 'section', shape: 'boat', S: 540, paddler: 0.15, vec: 1, arm: 1, heel: 18 },
   armlen:   { view: 'section', shape: 'boat', S: 540, paddler: 0.15, vec: 1, arm: 1, curl: 1, heel: 18, anim: 'swing' },
@@ -113,9 +122,9 @@ if (wireG) drawWire(wireG);
 
 // Numeric state of the section diagram, and the order its parts change in.
 for (const [name, s] of Object.entries(SCENES)) { s.name = name; if (s.heelAt === 'capsize') s.heel = capsizeAngle(curveOf(s.shape, s.xmax)); }
-const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'cells', 'ducks', 'vec', 'arm', 'curl', 'spin', 'gp', 'gs', 'merge', 'sp', 'sq'];
-const OVERLAYS = ['forces', 'cells', 'ducks', 'vec', 'spin', 'arm', 'curl'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S'];
-const target = scene => ({ gp: 0, gs: 0, merge: 0, sp: 0, sq: 0, spin: 0, heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
+const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'cells', 'ducks', 'vec', 'arm', 'curl', 'spin', 'wrench', 'icons', 'plain', 'zoom', 'gp', 'gs', 'merge', 'sp', 'sq'];
+const OVERLAYS = ['forces', 'cells', 'ducks', 'vec', 'spin', 'arm', 'curl', 'wrench', 'icons', 'plain'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'zoom'];
+const target = scene => ({ gp: 0, gs: 0, merge: 0, sp: 0, sq: 0, spin: 0, wrench: 0, icons: 0, plain: 0, zoom: 0, heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
 const pick = s => Object.fromEntries(NUM.filter(k => typeof s[k] === 'number').map(k => [k, s[k]]));
 const layoutOf = s => `${s.view}|${s.chart ? 1 : 0}|${s.game ? s.name : ''}`;
 const ease = u => u * u * (3 - 2 * u);
@@ -134,7 +143,7 @@ function plan(to) {
   const add = (keys, ms) => { keys = keys.filter(moved); if (keys.length) out.push({ keys, ms }); };
   add(OVERLAYS.filter(k => to[k] < cur[k]), 260);
   add(['heel'], scene.heelMs ?? 520);
-  add(FORM, 650);
+  add(FORM, scene.formMs ?? 650);
   add(['gp', 'gs'], 450);
   add(['sp'], 500);
   add(['sq'], 400);
@@ -238,6 +247,9 @@ function frame(now) {
         const u = Math.min(1, Math.max(0, (t - (scene.wait ?? 0.7)) / 2.8)), from = scene.heel ?? 0;
         cur.heel = from + (180 - from) * ease(u) + (from ? 0 : 3 * Math.sin(t * 5) * (1 - u));
         busy = u < 1;
+      } else if (scene.anim === 'widen') {                 // the hull grows wider and back; its weight stays the same
+        cur.b = SHAPES[scene.shape].b + 0.05 * (1 - Math.cos(t * 1.1));
+        busy = true;
       } else if (scene.anim === 'spin') {                  // the 3-D hull turns slowly
         spinT = t;
         busy = true;
@@ -247,10 +259,11 @@ function frame(now) {
         cur.heel = a + (b - a) * ease(u1) + (180 - b) * ease(u2);
         busy = u2 < 1;
       } else if (scene.anim === 'rock' || scene.anim === 'edge') {
-        cur.heel = scene.anim === 'rock' ? 7 * Math.sin(t * 1.6) : 34 + 10 * Math.sin(t * 1.3);
+        cur.heel = scene.anim === 'rock' ? (scene.amp ?? 7) * Math.sin(t * (scene.amp ? 1.1 : 1.6)) : 34 + 10 * Math.sin(t * 1.3);
         busy = true;
       } else if (scene.anim === 'swing') {                 // the arm grows and shrinks with the tilt
         cur.heel = 18 + 13 * Math.sin(t * 1.1);
+        if (scene.plainAt) cur.plain = ease(Math.min(1, Math.max(0, t - scene.plainAt)));
         busy = true;
       } else if (scene.anim === 'settle') {                // let go: it swings back upright and comes to rest
         const u = Math.max(0, t - 1.8);
@@ -274,8 +287,33 @@ function frame(now) {
   if (busy && visible && scene.view !== 'none' && scene.view !== 'game') kick();
 }
 
-function water() {
-  return `<rect x="-2000" y="${WY}" width="4800" height="2000" class="water"/><line x1="-2000" x2="2800" y1="${WY}" y2="${WY}" class="waterline"/>`;
+function water(y = WY) {
+  return `<rect x="-2000" y="${y.toFixed(1)}" width="4800" height="4000" class="water"/><line x1="-2000" x2="2800" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" class="waterline"/>`;
+}
+
+// Length of the gravity and buoyancy arrows in Parts 2 and 3: with the log upright, one center straight above the
+// other, their tips just touch. It stays the same at every tilt and on every hull, because the forces do.
+const REACH = (() => { const s = SHAPES.log, f = float(section(s), s.A, s.kg, 0); return ((f.G[1] - f.B[1]) * SCENES.forces.S) / 2; })();
+
+/** The two forces as hands on a wrench, bolt halfway between them. a: end under gravity, b: end under buoyancy (screen px). */
+function wrenchSVG(a, b, y, { wrench, icons, plain, zoom }, deg) {
+  const f = v => v.toFixed(1), len = Math.abs(b - a), m = (a + b) / 2, big = 0.55 + 0.45 * zoom, reach = REACH + 50 * zoom;
+  const r = Math.min(46 * big, len * 0.3), w = Math.min(26 * big, r * 1.1), nut = [0, 1, 2, 3, 4, 5].map(i => { const t = ((60 * i - deg) * Math.PI) / 180; return `${f(m + r * 0.58 * Math.cos(t))} ${f(y + r * 0.58 * Math.sin(t))}`; }).join('L');
+  const tone = b - a >= 0 ? RESTORE : CAPSIZE, bar = (c, wd, op) => `<line x1="${f(a)}" x2="${f(b)}" y1="${f(y)}" y2="${f(y)}" stroke="${c}" stroke-width="${f(wd)}" stroke-linecap="round" opacity="${op.toFixed(2)}"/>`;
+  let s = `<g opacity="${wrench.toFixed(2)}">`;
+  for (const [x, c] of [[a, GRAV], [b, RESTORE]]) s += `<line x1="${f(x)}" x2="${f(x)}" y1="${f(y - 230)}" y2="${f(y + 230)}" stroke="${c}" stroke-width="2.5" stroke-dasharray="9 8" opacity="0.6"/>`;
+  s += arrow([a, y], [a, y + reach], GRAV, 6 + 7 * zoom) + arrow([b, y], [b, y - reach], RESTORE, 6 + 7 * zoom);
+  if (plain < 1) s += `<g opacity="${(1 - plain).toFixed(2)}">${bar('#5B3FA8', w, 1)}<circle cx="${f(m)}" cy="${f(y)}" r="${f(r)}" fill="#5B3FA8"/><path d="M${nut}Z" fill="#fff"/></g>`;
+  if (plain > 0) {
+    const ty = y + 200;
+    s += bar(tone, 10, plain) + `<g opacity="${(plain * Math.min(1, len / 8)).toFixed(2)}"><text x="190" y="${f(ty)}" text-anchor="middle" class="call" fill="${tone}">righting arm ${b - a >= 0 ? '+' : '−'}</text>` + arrow([250, ty - 34], [m - 14, y + 12], tone, 2.5) + '</g>';
+  }
+  if (icons > 0) {
+    const sg = b >= a ? 1 : -1;
+    s += `<g opacity="${icons.toFixed(2)}">` + weight(a - sg * 92, y + 70, 74) + `<text x="${f(a - sg * 92)}" y="${f(y + 146)}" text-anchor="middle" class="call" fill="${GRAV}">weight</text>` +
+      duck(b + sg * 88, y - 100, 92) + `<text x="${f(b + sg * 96)}" y="${f(y - 30)}" text-anchor="middle" class="call" fill="${RESTORE}">buoyancy</text></g>`;
+  }
+  return s + '</g>';
 }
 
 function render() {
@@ -283,20 +321,25 @@ function render() {
   if (scene.view === 'shapes') secG.innerHTML = shapes3d(cur.sp, cur.sq);
   if (scene.view === 'section') {
     const seat = cur.d + cur.top * cur.d - 0.04 * (1 - cur.top);
+    let cx = W / 2, wy = WY;
+    if (cur.zoom > 0) {                                     // the camera moves in on the point halfway between the two centers
+      const f = float(section(cur), cur.A, cur.kg, cur.heel * RAD), mx = (f.B[0] + f.G[0]) / 2, mz = (f.B[1] + f.G[1]) / 2 - f.h;
+      cx += (400 - cur.S * mx - cx) * cur.zoom; wy += (310 + cur.S * mz - wy) * cur.zoom;
+    }
     const out = sectionSVG({
-      poly: section(cur), A: cur.A, kg: cur.kg, heel: cur.heel * RAD, S: cur.S, cx: W / 2, wy: WY, seat,
+      poly: section(cur), A: cur.A, kg: cur.kg, heel: cur.heel * RAD, S: cur.S, cx, wy, seat,
       cells: cur.cells, ducks: cur.ducks, cell: scene.cell,
       color: scene.hull ? HULLS[scene.hull] : INK, paddler: cur.paddler, legs: cur.legs,
-      ...(scene.duo ? { gcol: GRAV, bcol: RESTORE, apart: 11, big: 11, vecW: 6, spin: cur.spin } : {}),
+      ...(scene.duo ? { gcol: GRAV, bcol: RESTORE, apart: scene.apart, big: 11, vecW: 7, vecLen: REACH, spin: cur.spin } : {}),
       vec: cur.vec, arm: cur.arm, curl: cur.curl, curlAt: [700, 90], calloutAt: [150, 150], label: scene.label, sign: scene.sign,
       lean: scene.anim === 'edge' ? -cur.heel * RAD : 0,          // edging: the hull tilts, the spine stays upright
     });
     let extra = '';
     const G = out.X(out.fl.G), B = out.X(out.fl.B);
     if (cur.forces > 0.01) {
-      // The two forces as one big arrow each, from the center it acts at, side by side so they don't overlap,
+      // The two forces as one big arrow each, from the center it acts at, in line and meeting tip to tip,
       // each with its icon: a weight for gravity, a rubber duck for buoyancy.
-      const L = 118 * Math.min(1, cur.forces * 1.3), o = 14, dot = (p, c) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="11" fill="${c}" stroke="#fff" stroke-width="3"/>`;
+      const L = REACH * Math.min(1, cur.forces * 1.3), o = 0, dot = (p, c) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="11" fill="${c}" stroke="#fff" stroke-width="3"/>`;
       extra = `<g opacity="${cur.forces.toFixed(2)}">` + arrow([G[0] + o, G[1]], [G[0] + o, G[1] + L], GRAV, 12) + arrow([B[0] - o, B[1]], [B[0] - o, B[1] - L], RESTORE, 12) + dot(G, GRAV) + dot(B, RESTORE) +
         weight(G[0] + 150, G[1] - 6, 66) + `<text x="${(G[0] + 196).toFixed(1)}" y="${(G[1] + 12).toFixed(1)}" class="call" fill="${GRAV}">gravity</text>` +
         duck(B[0] - 150, B[1] + 46, 86) + `<text x="${(B[0] - 196).toFixed(1)}" y="${(B[1] + 62).toFixed(1)}" text-anchor="end" class="call" fill="${RESTORE}">buoyancy</text></g>`;
@@ -324,7 +367,8 @@ function render() {
       extra += `<path d="M${bx} ${by}h300a16 16 0 0 1 16 16v82a16 16 0 0 1 -16 16h-262l-28 30l4 -30h-14a16 16 0 0 1 -16 -16v-82a16 16 0 0 1 16 -16z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
         lines.map((l, i) => `<text x="${bx + 150}" y="${by + 38 + i * 30}" text-anchor="middle" class="say">${l}</text>`).join('');
     }
-    secG.innerHTML = water() + out.svg + extra;
+    if (cur.wrench > 0.01) extra += wrenchSVG(G[0], B[0], (G[1] + B[1]) / 2, cur, cur.heel);
+    secG.innerHTML = water(wy) + (cur.zoom > 0 ? `<g opacity="${(1 - 0.75 * cur.zoom).toFixed(2)}">${out.svg}</g>` : out.svg) + extra;
   } else if (scene.view === 'pair') {                      // the two outcomes side by side: positive arm, negative arm
     secG.innerHTML = water() + [['flat', 200], ['tall', 600]].map(([k, cx]) => sectionSVG({
       poly: section(SHAPES[k]), A: SHAPES[k].A, kg: SHAPES[k].kg, heel: 18 * RAD, S: 340, cx, wy: WY, seat: SHAPES[k].d + SHAPES[k].top * SHAPES[k].d - 0.04 * (1 - SHAPES[k].top),
