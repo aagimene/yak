@@ -56,6 +56,9 @@ chunked, prioritised and confirmed by the owner.
   - The log's centre of gravity was raised (0.32 m to 0.38 m above its keel) so the two centers separate visibly at a small tilt.
   - Gravity is now crimson and buoyancy blue in Parts 2-3; from Part 4 on, the buoyancy arrow is still blue or orange by the arm's sign.
 
+- **Part 4 opening, and wording rule** (2026-12-26): always say "tilt", never "twist". The righting arm is introduced as the length of a two-handed wrench between the two forces, named right after explaining that weight and submerged volume are constant. Drafted in the storyboard (`measure`, `wrench`, `hands`, `longer`, `constant`, `rightingarm`) for the owner's review; not on the site. The wrench's bolt is drawn halfway between the forces: the true turning point moves as the hull tilts, and the tilting effect is the same about any point.
+- **Part 2-3 diagram notes added by the owner in the storyboard, not yet on the site**: on `forces`, `cancel`, `centers` and `aligned` the two arrows should be in line with each other, tips touching (the center of gravity may move higher to make room); `tip` starts from those aligned arrows, then the center of gravity moves.
+
 ## Pending
 
 ### Speed chapter (not started)
