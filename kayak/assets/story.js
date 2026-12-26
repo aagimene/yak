@@ -306,12 +306,13 @@ function forcesSVG(G, B, y, { vec, hold, zoom }, apart = 0) {
   return s + '</g>';
 }
 
-/** The wrench between the two forces, bolt halfway, an open crescent jaw at each end. a: end under gravity, b: end under buoyancy (screen px). */
+/** The wrench between the two forces, bolt halfway, an open hex jaw at each end. a: end under gravity, b: end under buoyancy (screen px). */
 function wrenchSVG(a, b, y, { wrench, icons, plain, zoom }, deg) {
   const f = v => v.toFixed(1), len = Math.abs(b - a), m = (a + b) / 2, big = 0.55 + 0.45 * zoom, sg = b >= a ? 1 : -1;
-  const r = Math.min(38 * big, len * 0.22), w = Math.min(26 * big, r * 1.1), R = Math.min(31 * big, len * 0.2), nut = [0, 1, 2, 3, 4, 5].map(i => { const t = ((60 * i - deg) * Math.PI) / 180; return `${f(m + r * 0.58 * Math.cos(t))} ${f(y + r * 0.58 * Math.sin(t))}`; }).join('L');
-  // A jaw: a circle with a smaller one cut out of its outer side. The cut is centred on the wrench's end, where the force acts.
-  const jaw = (x, d) => { const c = x - 0.35 * R * d, tx = f(c + 0.904 * R * d), k = d > 0 ? 0 : 1; return `<path d="M${tx} ${f(y - 0.428 * R)}A${f(R)} ${f(R)} 0 1 ${k} ${tx} ${f(y + 0.428 * R)}A${f(0.7 * R)} ${f(0.7 * R)} 0 1 ${1 - k} ${tx} ${f(y - 0.428 * R)}Z" fill="#5B3FA8"/>`; };
+  const r = Math.min(38 * big, len * 0.22), w = Math.min(26 * big, r * 1.1), R = Math.min(40 * big, len * 0.24), nut = [0, 1, 2, 3, 4, 5].map(i => { const t = ((60 * i - deg) * Math.PI) / 180; return `${f(m + r * 0.58 * Math.cos(t))} ${f(y + r * 0.58 * Math.sin(t))}`; }).join('L');
+  // An open-end jaw: a round head with a hex slot cut into its outer side, two parallel flats and a pointed back.
+  // The hex is centred on the wrench's end, where the force acts.
+  const jaw = (x, d) => { const h = 0.44 * R, tx = f(x + 0.45 * R * d), cx = f(x - 0.577 * h * d), k = d > 0 ? 0 : 1; return `<path d="M${tx} ${f(y - h)}V${f(y - 0.661 * R)}A${f(R)} ${f(R)} 0 1 ${k} ${tx} ${f(y + 0.661 * R)}V${f(y + h)}L${cx} ${f(y + h)}L${f(x - 1.155 * h * d)} ${f(y)}L${cx} ${f(y - h)}Z" fill="#5B3FA8"/>`; };
   const tone = b - a >= 0 ? RESTORE : CAPSIZE, bar = (c, wd, op) => `<line x1="${f(a)}" x2="${f(b)}" y1="${f(y)}" y2="${f(y)}" stroke="${c}" stroke-width="${f(wd)}" stroke-linecap="round" opacity="${op.toFixed(2)}"/>`;
   let s = `<g opacity="${wrench.toFixed(2)}">`;
   if (plain < 1) s += `<g opacity="${(1 - plain).toFixed(2)}"><line x1="${f(a + sg * R)}" x2="${f(b - sg * R)}" y1="${f(y)}" y2="${f(y)}" stroke="#5B3FA8" stroke-width="${f(w)}"/>${jaw(a, -sg)}${jaw(b, sg)}<circle cx="${f(m)}" cy="${f(y)}" r="${f(r)}" fill="#5B3FA8"/><path d="M${nut}Z" fill="#fff"/></g>`;

@@ -91,4 +91,4 @@ chunked, prioritised and confirmed by the owner.
 | Reviewed script applied (61 slides): forces split into three slides, symmetry, righting arm defined with length and + / − sign, unstable and stable examples, primary / secondary after the three kayaks, stale lines fixed, three-slide review and five challenges at the end | 2026-12-18 |
 | Storyboard Parts 1-3 applied: symmetry slide with turning hull, four floating shapes (with paddlers, with question marks), the log carried through Parts 2-3, forces drawn from the two centers with weight and duck icons, coloured terms, rotation arrows, log-to-flat-hull morph, tilt-until-capsize | 2026-12-22 |
 | Part 4 opening: wrench slides (`measure` to `rightingarm`), negative arm slide, new stability curve and comparison text; Parts 2-3 arrows in line, tips touching | 2026-12-26 |
-| Part 4 wrench: the force arrows stay on through the zoom and slide to the wrench's ends, then the wrench is drawn; crescent jaws on its two ends | 2026-12-26 |
+| Part 4 wrench: the force arrows stay on through the zoom and slide to the wrench's ends, then the wrench is drawn; open-end jaws with a hex slot on its two ends | 2026-12-26 |
