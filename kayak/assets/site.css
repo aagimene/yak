@@ -229,7 +229,8 @@ svg text { font-family: var(--sans); }
 .g-cell { width: 2.2rem; height: 1.5rem; display: grid; place-items: center; border: 2px solid var(--rule); border-radius: 6px; font-weight: 800; color: var(--c); }
 .g-cell.cur { border-color: var(--c); box-shadow: 0 0 0 2px var(--c); }
 .g-cell.over { color: #D55E00; }
-button.g-cell { padding: 0; background: #fff; font: inherit; font-weight: 800; cursor: pointer; border-style: dashed; border-color: var(--c); }
+button.g-cell { padding: 0; background: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+button.g-cell:hover { border-color: var(--c); }
 .g-track .shapes { justify-content: center; padding: 0; gap: 0.35rem; }
 .g-track:not(:empty) { display: grid; gap: 0.4rem; justify-items: center; }
 .g-track button:disabled { opacity: 0.45; cursor: default; }
@@ -247,6 +248,7 @@ button.g-cell { padding: 0; background: #fff; font: inherit; font-weight: 800; c
 [data-state="done"] .g-next:not(:disabled) { background: var(--ink); color: #fff; animation: nudge-x 1.4s ease-in-out infinite; }
 [data-state="idle"] .g-go { animation: nudge-x 1.4s ease-in-out infinite; }
 @keyframes nudge-x { 50% { transform: scale(1.08); } }
+.g-ax { font-size: 15px; fill: var(--ink, #16181d); }
 .g-score { font-size: 96px; font-weight: 800; paint-order: stroke; stroke: #fff; stroke-width: 10px; }
 @media (max-width: 720px) {
   .g-bar { gap: 0.3rem 0.5rem; }

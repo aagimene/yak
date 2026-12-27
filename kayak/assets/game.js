@@ -1,6 +1,6 @@
 // The balancing game: kayak cross-sections on moving water, each with a paddler who leans at
 // the hips. A leans left, D leans right. The aim is not to capsize. The physics lives in balance.js.
-import { sectionSVG, splash, INK, RESTORE, CAPSIZE } from './draw.js';
+import { sectionSVG, splash, arrow, INK, RESTORE, CAPSIZE, GRAV } from './draw.js';
 import { makeHull, step, ideal, water, limits, P, WATER, RAD } from './balance.js';
 
 /** The waters each hull key has stayed upright in so far, shared by every game on the page. */
@@ -24,8 +24,11 @@ addEventListener('blur', () => { held.a = held.d = 0; });
  * createGame(el) fills el and returns { set, stop, refresh }.
  * set({ hulls, stages | waters, water, auto, target, onStage })
  *   hulls: [{ key, label, color, poly, A, kg } | { ..., make() -> { poly, A, kg, color } }].
- *   stages: a guided walk, [{ water, hull }] in order; hull is a key, or null to let the player choose.
- *           onStage('small/rec' | 'intro') is called as the walk moves on.
+ *   stages: a guided walk, [{ water, hull }]; hull is a key, or null to let the player choose. The → button steps through
+ *           them in order, but any cell of the table can be tried at any time. onStage('small/rec' | 'intro') is called as it moves.
+ *   rigid: (auto) the paddler sits still and does not lean.  side: (auto) several hulls ride side by side on waves.
+ *   vectors: (auto) gravity and buoyancy arrows.  inset: (auto) 'arm', the righting-arm curve sitting upright and as leaned now;
+ *           'lean', each paddler's hip lean over the last few seconds.
  *   waters: otherwise, the WATER keys on offer (a picker if more than one); with several hulls there is a hull picker too.
  *   auto: no controls; the perfectly stable paddler balances for ever (first hull, `water`), holding the tilt `target` (degrees).
  * On waves the hulls ride side by side and one is the player's; on other waters only the player's is shown.
@@ -38,7 +41,7 @@ export function createGame(el) {
     </div>`;
   const sceneEl = el.querySelector('.g-scene'), track = el.querySelector('.g-track'), go = el.querySelector('.g-go'), next = el.querySelector('.g-next');
   let cfg = { hulls: [] }, boats = [], si = 0, wk = 'flat', me = 0, results = {}, tried = false;
-  let state = 'idle', t = 0, raf = 0, last = 0, acc = 0, press = 0, outcome = null;
+  let state = 'idle', t = 0, raf = 0, last = 0, acc = 0, press = 0, outcome = null, armTop = 0;
   const stage = () => cfg.stages?.[si], guided = () => !!cfg.stages;
 
   function set(c) {
@@ -54,12 +57,14 @@ export function createGame(el) {
   }
   function reset() {
     if (!cfg.hulls.length) return;
-    const w = WATER[wk], all = w.kind === 'wave' && cfg.hulls.length > 1 && !cfg.auto;
+    const w = WATER[wk], all = w.kind === 'wave' && cfg.hulls.length > 1 && (!cfg.auto || cfg.side);
     boats = cfg.hulls.map((h, i) => {
       if (!all && i !== me) return null;
       const d = h.make ? h.make() : h;
-      return { key: h.key, hull: makeHull(d.poly, d.A, d.kg), color: d.color ?? h.color ?? INK, x0: all ? (i - (cfg.hulls.length - 1) / 2) * GAP : 0, s: { phi: P.tilt0, rate: 0, x: w.L ? w.L / 4 : 0, v: 0 }, theta: 0, over: false };
+      return { key: h.key, hull: makeHull(d.poly, d.A, d.kg), color: d.color ?? h.color ?? INK, x0: all ? (i - (cfg.hulls.length - 1) / 2) * GAP : 0, s: { phi: P.tilt0, rate: 0, x: w.L ? w.L / 4 : 0, v: 0 }, theta: 0, over: false, trace: [] };
     });
+    armTop = 0;
+    if (cfg.inset === 'arm') for (const b of boats) if (b) for (let d = -60; d <= 60; d += 2) armTop = Math.max(armTop, 2.5 * Math.abs(b.hull.gz(d * RAD, 0)), 0.04);
     t = 0; acc = 0; outcome = null; tried = false;
     state = cfg.auto ? 'running' : 'idle';
     sync();
@@ -68,16 +73,16 @@ export function createGame(el) {
   }
   function sync() {
     go.textContent = state === 'done' ? 'retry' : 'play';
-    go.disabled = state === 'running';
-    next.hidden = !guided();
-    next.disabled = !(state === 'done' && si < (cfg.stages?.length ?? 0) - 1);
-    el.dataset.state = state;
     const busy = state === 'running';
+    go.disabled = busy;
+    next.hidden = !guided();
+    next.disabled = busy || si >= (cfg.stages?.length ?? 0) - 1;
+    el.dataset.state = state;
     if (guided()) {
       const rows = [...new Set(cfg.stages.map(s => s.water))];
       const cell = (w, i) => {
-        const r = results[w + '/' + cfg.hulls[i].key], row = stage().water === w, cur = row && i === me, pick = row && !stage().hull && !busy;
-        return `<${pick ? 'button type="button"' : 'span'} class="g-cell${cur ? ' cur' : ''}${r ? ' ' + r : ''}${pick ? ' pick' : ''}" data-hull="${i}" style="--c:${cfg.hulls[i].color}">${r === 'ok' ? '✓' : r === 'over' ? '✗' : ''}</${pick ? 'button' : 'span'}>`;
+        const r = results[w + '/' + cfg.hulls[i].key], cur = w === wk && i === me, pick = !busy;
+        return `<${pick ? 'button type="button"' : 'span'} class="g-cell${cur ? ' cur' : ''}${r ? ' ' + r : ''}${pick ? ' pick' : ''}" data-hull="${i}" data-row="${w}" style="--c:${cfg.hulls[i].color}">${r === 'ok' ? '✓' : r === 'over' ? '✗' : ''}</${pick ? 'button' : 'span'}>`;
       };
       track.style.setProperty('--n', cfg.hulls.length);
       track.innerHTML = '<span></span>' + cfg.hulls.map(h => `<b style="color:${h.color}">${h.label}</b>`).join('') +
@@ -120,7 +125,7 @@ export function createGame(el) {
       acc -= DT;
       boats.forEach((b, i) => {
         if (!b || b.over) return;
-        if (cfg.auto) b.theta = ideal(b.hull, b.s, w, t, b.x0, (cfg.target ?? 0) * RAD);
+        if (cfg.auto) b.theta = cfg.rigid ? 0 : ideal(b.hull, b.s, w, t, b.x0, (cfg.target ?? 0) * RAD);
         else if (i === me) b.theta = Math.max(-P.leanMax, Math.min(P.leanMax, b.theta + Math.max(-1, Math.min(1, held.d - held.a + press)) * P.leanRate * DT));
         const E = step(b.hull, b.s, b.theta, w, t, DT, b.x0), psi = b.s.phi - E.alpha;
         if (Math.abs(psi) > 100 * RAD) b.over = Math.sign(psi);
@@ -128,6 +133,7 @@ export function createGame(el) {
         if (b.over && i === me && !cfg.auto) finish(false);
       });
       t += DT;
+      if (cfg.inset === 'lean' && Math.round(t / DT) % 8 === 0) for (const b of boats) if (b) { b.trace.push([t, b.theta]); if (b.trace.length > 300) b.trace.shift(); }
       if (!cfg.auto && state === 'running' && t >= P.run) finish(true);
     }
     draw();
@@ -166,6 +172,10 @@ export function createGame(el) {
     let extra = `<circle cx="${n1(hip[0])}" cy="${n1(hip[1])}" r="6" fill="#fff" stroke="${INK}" stroke-width="3"/>`;
     if (cfg.auto) {                                           // centre of gravity and centre of buoyancy
       const G = out.body(hull.cg(th)), B = out.X(out.fl.B);
+      if (cfg.vectors) {                                     // gravity down from G, buoyancy up from B: equal forces
+        const L = 92;
+        extra += arrow(G, [G[0], G[1] + L], GRAV, 6) + arrow(B, [B[0], B[1] - L], RESTORE, 6);
+      }
       extra += (w.kind === 'wave' ? `<line x1="${n1(B[0])}" x2="${n1(B[0])}" y1="${n1(B[1])}" y2="${n1(B[1] - 190)}" stroke="${RESTORE}" stroke-width="2" stroke-dasharray="5 6"/>` : '') +
         `<circle cx="${n1(B[0])}" cy="${n1(B[1])}" r="6" fill="${RESTORE}"/><circle cx="${n1(G[0])}" cy="${n1(G[1])}" r="6" fill="${INK}"/>`;
     } else if (mine && !b.over) {
@@ -205,18 +215,50 @@ export function createGame(el) {
         marks += `<path d="M${n1(p[0])} ${n1(p[1] + o)}L${n1(q[0])} ${n1(q[1] + o)}m-9 -6l9 6l-9 6" fill="none" stroke="#5aa2cf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="${Math.min(1, t / 1.5).toFixed(2)}"/>`;
       }
     }
+    const inset = cfg.inset === 'arm' && mine ? armInset(mine, w) : cfg.inset === 'lean' ? leanInset() : '';
     sceneEl.innerHTML = back + `<path d="${d}L1100 900L-300 900Z" class="water"/>` + marks +
       boats.map((b, i) => (b && i !== me ? boatSVG(b, false, V) : '')).join('') + (mine ? boatSVG(mine, true, V) : '') +
       `<path d="${d}" fill="none" class="waterline"/>` +
       (!cfg.auto && state !== 'idle' ? `<rect x="0" y="0" width="${n1(800 * Math.min(1, t / P.run))}" height="6" fill="${INK}" opacity="0.25"/>` : '') +
-      (outcome ? `<text x="${CX}" y="96" text-anchor="middle" class="g-score" fill="${outcome === 'ok' ? RESTORE : CAPSIZE}">${outcome === 'ok' ? '✓' : '✗'}</text>` : '');
+      inset + (outcome ? `<text x="${CX}" y="96" text-anchor="middle" class="g-score" fill="${outcome === 'ok' ? RESTORE : CAPSIZE}">${outcome === 'ok' ? '✓' : '✗'}</text>` : '');
+  }
+
+  /** The righting-arm curve of the hull with the paddler sitting upright (grey) and leaning as now (colour), and where the kayak is on it. */
+  function armInset(b, w) {
+    const x0 = 556, x1 = 776, y0 = 24, y1 = 184, ym = (y0 + y1) / 2, X = d => x0 + ((x1 - x0) * (d + 60)) / 120, Y = v => ym - ((y1 - y0) / 2) * (v / (armTop * 1.1));
+    const clip = `<clipPath id="armclip"><rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/></clipPath>`;
+    const curve = th => { let p = ''; for (let d = -60; d <= 60; d += 2) p += `${p ? 'L' : 'M'}${n1(X(d))} ${n1(Y(b.hull.gz(d * RAD, th)))}`; return p; };
+    const E = water(w, t, b.x0, b.s), psi = Math.max(-60 * RAD, Math.min(60 * RAD, b.s.phi - E.alpha)), dot = [X(psi / RAD), Y(b.hull.gz(psi, b.theta))];
+    return `<g><rect x="${x0 - 14}" y="${y0 - 12}" width="${x1 - x0 + 28}" height="${y1 - y0 + 44}" rx="10" fill="#fff" opacity="0.85"/>` +
+      `<line x1="${x0}" x2="${x1}" y1="${ym}" y2="${ym}" stroke="${INK}" stroke-width="1.5"/><line x1="${X(0)}" x2="${X(0)}" y1="${y0}" y2="${y1}" stroke="${INK}" stroke-width="1.5"/>` +
+      clip + `<g clip-path="url(#armclip)"><path d="${curve(0)}" fill="none" stroke="${INK}" stroke-width="3" opacity="0.3"/><path d="${curve(b.theta)}" fill="none" stroke="${b.color}" stroke-width="4"/></g>` +
+      `<circle cx="${n1(dot[0])}" cy="${n1(dot[1])}" r="7" fill="#fff" stroke="${b.color}" stroke-width="3"/>` +
+      `<text x="${x0}" y="${y1 + 24}" class="g-ax">−60°</text><text x="${x1}" y="${y1 + 24}" text-anchor="end" class="g-ax">60°</text><text x="${X(0)}" y="${y1 + 24}" text-anchor="middle" class="g-ax">tilt</text>` +
+      `<text x="${X(0) + 8}" y="${y0 + 10}" class="g-ax">righting arm</text></g>`;
+  }
+  /** Each paddler's hip lean over the last few seconds, in the colour of their hull. */
+  function leanInset() {
+    const x0 = 70, x1 = 770, y0 = 432, y1 = 512, ym = (y0 + y1) / 2, span = 8, X = tt => x1 - ((x1 - x0) * (t - tt)) / span, Y = th => ym - ((y1 - y0) / 2) * (th / P.leanMax);
+    let s = `<rect x="${x0 - 62}" y="${y0 - 14}" width="${x1 - x0 + 76}" height="${y1 - y0 + 28}" rx="10" fill="#fff" opacity="0.88"/>` +
+      `<line x1="${x0}" x2="${x1}" y1="${ym}" y2="${ym}" stroke="${INK}" stroke-width="1.5"/><text x="${x0 - 10}" y="${ym + 6}" text-anchor="end" class="g-ax">hip lean</text>`;
+    for (const b of boats) if (b && b.trace.length > 1) s += `<path d="M${b.trace.filter(p => t - p[0] <= span).map(p => `${n1(X(p[0]))} ${n1(Y(p[1]))}`).join('L')}" fill="none" stroke="${b.color}" stroke-width="3.5" stroke-linejoin="round"/>`;
+    return s;
   }
 
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.water) { wk = b.dataset.water; reset(); }
-    else if (b.dataset.hull != null) { me = +b.dataset.hull; reset(); if (guided()) cfg.onStage?.(wk + '/' + cfg.hulls[me].key); }
+    else if (b.dataset.hull != null) {
+      me = +b.dataset.hull;
+      if (b.dataset.row) {                                   // any cell of the guided table: that water and hull
+        wk = b.dataset.row;
+        const k = cfg.stages.findIndex(s => s.water === wk && (s.hull === cfg.hulls[me].key || s.hull == null));
+        if (k >= 0) si = k;
+      }
+      reset();
+      if (guided()) cfg.onStage?.(wk + '/' + cfg.hulls[me].key);
+    }
     else if (b === go) start();
     else if (b === next) advance();
   });

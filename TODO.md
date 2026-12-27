@@ -97,3 +97,4 @@ chunked, prioritised and confirmed by the owner.
 | Stability curve: "+ righting" label moved beside the curve so nothing overlaps it | 2026-12-26 |
 | Primary and secondary stability slides moved to follow the “practical difference” question, with new opening line | 2026-12-27 |
 | Storyboard round: new Part 5 text, primary/secondary fill slides (0-15°, 30°+), round-bottom hull in the gallery, “Let's find out.” removed | 2026-12-27 |
+| Part 7 opening rebuilt: still paddler on flat water and waves, hips, centre of gravity shift with righting-arm inset, three hulls' hip lean compared; guided game no longer locks any test | 2026-12-27 |

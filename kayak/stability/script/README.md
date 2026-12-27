@@ -430,13 +430,45 @@ How do their stability curves compare?
 
 ## Part 7. Paddler and waves
 
-### waves
+### still
+
+![still](thumbs/still.jpg)
+
+Diagram: flat water non moving paddler
+
+Up until now, we've looked at flat water and a non-moving paddler.
+
+### waves   (linked to previous)
 
 ![waves](thumbs/waves.jpg)
 
-Diagram: game plays itself: sea kayak, medium waves, perfect paddler
+Diagram: medium waves, still non moving paddler
 
-Let’s add a paddler and some waves now. A “perfectly stable paddler” leans their body against the tilt, just enough to keep the center of gravity in line with the center of buoyancy
+Let's add some waves to tilt the kayak...
+
+### hips   (linked to previous)
+
+![hips](thumbs/hips.jpg)
+
+Diagram: medium waves, paddler tilts to stay upright
+
+...and lets let the paddler loosen their hips to stay upright.
+
+### shift   (linked to previous)
+
+![shift](thumbs/shift.jpg)
+
+Diagram: show the cog vector moving, also show the stability profile AND draw on top the profile with the modified righting arm to show the difference
+
+By doing so, they are actively moving the center of gravity and changing the righting arm.
+
+### adapt   (linked to previous)
+
+![adapt](thumbs/adapt.jpg)
+
+Diagram: show 3 different hulls on exact same waves and show the different hip rotation patterns compared to each other
+
+That hip rotation is a learned skill, and the paddler has to adapt to balance on different hull shapes.
 
 ### turn
 
@@ -444,7 +476,7 @@ Let’s add a paddler and some waves now. A “perfectly stable paddler” leans
 
 Diagram: guided game: three hulls, small / medium / large waves
 
-Now your turn: see up until what wave height you can avoid capsizing.
+Let's see how well you can keep a kayak from capsizing on different hulls and different waves.
 
 - small/rec: At small scales, you don’t need to do any correction to avoid capsizing. The recreational kayak is effectively impossible to capsize on small waves.
 - small/k1: Even our mock K1 is stable without intervention, but you should be able to capsize it with a little “user error”.
