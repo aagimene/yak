@@ -2,7 +2,7 @@
 import { float, rotate, capsizeAngle } from './hydro.js';
 
 export const INK = '#16181d', RESTORE = '#0072B2', CAPSIZE = '#D55E00', GRAV = '#C2255C';
-export const HULLS = { rec: '#7B3FA0', sea: '#B8860B', k1: '#00875F', barge: '#A0522D', chine: '#C2255C', deepv: '#0E7C86', gentle: '#3D5A80' };
+export const HULLS = { rec: '#7B3FA0', sea: '#B8860B', k1: '#00875F', barge: '#A0522D', round: '#5E7D1E', chine: '#C2255C', deepv: '#0E7C86', gentle: '#3D5A80' };
 
 const n1 = v => v.toFixed(1);
 const poly = pts => (pts.length ? 'M' + pts.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L') + 'Z' : '');
@@ -249,7 +249,7 @@ export function chartSVG(o) {
     `<text x="${(L + R) / 2}" y="${Bm + 46}" text-anchor="middle" class="axis">tilt</text>`;
   for (const b of o.bands ?? []) {
     s += `<rect x="${n1(x(b.from))}" y="${T}" width="${n1(x(b.to) - x(b.from))}" height="${Bm - T}" fill="${INK}" opacity="${b.strong ? 0.13 : 0.04}"/>` +
-      `<text x="${n1((x(b.from) + x(b.to)) / 2)}" y="${T + 22}" text-anchor="middle" class="zone" fill="${INK}" opacity="${b.strong ? 1 : 0.3}">${b.label}</text>`;
+      `<text x="${n1(x(b.from) + 8)}" y="${Bm - 12}" class="zone" fill="${INK}" opacity="${b.strong ? 1 : 0.3}">${b.label}</text>`;
   }
   const id = `plot${H}`, path = pts => 'M' + pts.map(p => n1(x(p.deg)) + ' ' + n1(y(p.gz))).join('L');
   s += `<clipPath id="${id}"><rect x="${L}" y="${T - 6}" width="${R - L + 4}" height="${Bm - T + 6}"/></clipPath><g clip-path="url(#${id})">`;
@@ -264,6 +264,11 @@ export function chartSVG(o) {
       s += `<path d="${path(r.pts)}L${n1(x(b.deg))} ${n1(y(0))}L${n1(x(a.deg))} ${n1(y(0))}Z" fill="${col}" opacity="0.16"/><path d="${path(r.pts)}" stroke="${col}" ${st}/>`;
     }
   });
+  if (o.fill) for (const c of o.curves) {                  // the area under each curve across one range of tilt
+    const pts = c.pts.filter(p => p.deg >= o.fill.from && p.deg <= Math.min(o.fill.to, xmax)), end = pts.findIndex((p, i) => i > 0 && p.gz <= 0);
+    if (end >= 0) pts.length = end;                        // only the righting part, up to the angle of capsize
+    if (pts.length > 1) s += `<path d="${path(pts)}L${n1(x(pts[pts.length - 1].deg))} ${n1(y(0))}L${n1(x(pts[0].deg))} ${n1(y(0))}Z" fill="${c.color ?? RESTORE}" opacity="${(0.45 * (o.fill.k ?? 1)).toFixed(2)}"/>`;
+  }
   s += '</g>';
   s += `<line x1="${L}" x2="${R}" y1="${n1(y(0))}" y2="${n1(y(0))}" stroke="${INK}" stroke-width="2"/>` +
     `<line x1="${L}" x2="${L}" y1="${T}" y2="${Bm}" stroke="${INK}" stroke-width="2"/>`;

@@ -13,7 +13,8 @@ const hullCurve = k => ({ pts: curveOf(k), color: HULLS[k] });
 const slopeOf = (() => { const m = {}; return k => (m[k] ??= curveOf(k).map((p, i, a) => { const u = a[Math.max(0, i - 1)], v = a[Math.min(a.length - 1, i + 1)]; return { deg: p.deg, gz: (v.gz - u.gz) / (v.deg - u.deg) }; })); })();
 const gameHull = k => ({ key: k, label: LABELS[k], color: HULLS[k], poly: hullPoly(k), A: SHAPES[k].A, kg: SHAPES[k].kg });
 const THREE = ['rec', 'sea', 'k1'], SIZES = ['small', 'medium', 'large'];
-const TRIO = ['rec', 'chine', 'deepv'], GALLERY = ['rec', 'barge', 'chine', 'deepv'];      // primary and secondary stability
+const TRIO = ['rec', 'chine', 'deepv'], GALLERY = ['rec', 'barge', 'round', 'chine', 'deepv'];
+const PRIMARY = [0, 15], SECONDARY = [30, 90];                 // the tilt ranges the two words usually mean      // primary and secondary stability
 
 // view: which drawing is on stage. Everything else only applies to view 'section'.
 const SCENES = {
@@ -80,7 +81,9 @@ const SCENES = {
   // Primary and secondary stability.
   terms:    { view: 'section', shape: 'sea', hull: 'sea', paddler: 1, chart: ['sea'], bands: 'both' },
   primary:  { view: 'section', shape: 'sea', hull: 'sea', paddler: 1, chart: ['sea'], bands: 'primary', anim: 'rock', track: true },
+  primfill: { view: 'section', shape: 'sea', hull: 'sea', paddler: 1, chart: ['sea'], bands: 'primary', fill: 'primary', anim: 'rock', track: true },
   secondary:{ view: 'section', shape: 'sea', hull: 'sea', paddler: 1, chart: ['sea'], bands: 'secondary', heel: 34, anim: 'edge', track: true },
+  secfill:  { view: 'section', shape: 'sea', hull: 'sea', paddler: 1, chart: ['sea'], bands: 'secondary', fill: 'secondary', heel: 34, anim: 'edge', track: true },
   prim:     { view: 'gallery', gp: 1 },
   sec:      { view: 'gallery', gp: 1, gs: 1 },
   compare:  { view: 'gallery', gp: 1, gs: 1, merge: 1 },
@@ -405,7 +408,8 @@ function render() {
     chartSvg.innerHTML = chartSVG({
       curves, xmax: xm,
       heel: sweep || scene.track ? Math.abs(cur.heel) : null,
-      bands: scene.bands ? [{ from: 0, to: 12, label: 'primary', strong: scene.bands !== 'secondary' }, { from: 25, to: 55, label: 'secondary', strong: scene.bands !== 'primary' }] : null,
+      bands: scene.bands ? [{ from: PRIMARY[0], to: PRIMARY[1], label: 'primary', strong: scene.bands !== 'secondary' }, { from: SECONDARY[0], to: SECONDARY[1], label: 'secondary', strong: scene.bands !== 'primary' }] : null,
+      fill: scene.fill ? { from: (scene.fill === 'primary' ? PRIMARY : SECONDARY)[0], to: (scene.fill === 'primary' ? PRIMARY : SECONDARY)[1], k: grow } : null,
       pulse: scene.drag && swept && userHeel == null,
       reveal: moving ? cur.heel : grow < 1 ? grow * XMAX : null, revealAll: plot,
       capsize: scene.chart.length === 1 && grow >= 1 && swept ? capsizeAngle(curveOf(lastKey, xm)) : null,
@@ -417,7 +421,7 @@ function render() {
 }
 
 /**
- * Four hull sections, each with its own small stability curve, that slide together into one chart
+ * Five hull sections, each with its own small stability curve, that slide together into one chart
  * (cur.merge 0 -> 1) with the sections as its legend. All the small charts share one scale, so the
  * curves only move and grow. cur.gp / cur.gs: opacity of the primary and secondary pairs.
  */
@@ -429,15 +433,15 @@ function gallery() {
   const bot = -0.3 * top, R = { x0: 290, x1: 770, y0: 70, y1: 520 };
   let s = '';
   GALLERY.forEach((k, i) => {
-    const op = i < 2 ? cur.gp : cur.gs, col = HULLS[k], cx0 = 100 + 200 * i;
+    const op = i < 2 ? cur.gp : cur.gs, col = HULLS[k], cx0 = 80 + 160 * i;
     if (op < 0.01) return;
-    const cx = mix(cx0, 95), wy = mix(135, 105 + 125 * i), S = mix(235, 130);
-    const x0 = mix(cx0 - 88, R.x0), x1 = mix(cx0 + 88, R.x1), y0 = mix(240, R.y0), y1 = mix(500, R.y1);
+    const cx = mix(cx0, 95), wy = mix(135, 92 + 104 * i), S = mix(190, 115);
+    const x0 = mix(cx0 - 70, R.x0), x1 = mix(cx0 + 70, R.x1), y0 = mix(240, R.y0), y1 = mix(500, R.y1);
     const X = deg => x0 + ((x1 - x0) * deg) / XMAX, Y = gz => y1 - ((y1 - y0) * (gz - bot)) / (top - bot);
-    const band = i < 2 ? [0, 12] : [25, 55];
+    const band = i < 2 ? PRIMARY : SECONDARY;
     s += `<g opacity="${op.toFixed(2)}"><line x1="${n1(cx - 0.48 * S)}" x2="${n1(cx + 0.48 * S)}" y1="${n1(wy)}" y2="${n1(wy)}" class="waterline"/>` +
       sectionSVG({ poly: hullPoly(k), A: SHAPES[k].A, kg: SHAPES[k].kg, heel: 0, S, cx, wy, seat: 0, color: col, paddler: 0, legs: 0, vec: 0, arm: 0, curl: 0 }).svg +
-      `<text x="${n1(mix(cx0, 95))}" y="${n1(mix(545, wy + 42))}" text-anchor="middle" class="leg" fill="${col}">${LABELS[k]}</text>` +
+      `<text x="${n1(mix(cx0, 95))}" y="${n1(mix(545, wy + 36))}" text-anchor="middle" class="leg" fill="${col}">${LABELS[k]}</text>` +
       `<rect x="${n1(X(band[0]))}" y="${n1(y0)}" width="${n1(X(band[1]) - X(band[0]))}" height="${n1(y1 - y0)}" fill="${col}" opacity="${(0.14 * (1 - m)).toFixed(3)}"/>` +
       `<line x1="${n1(x0)}" x2="${n1(x1)}" y1="${n1(Y(0))}" y2="${n1(Y(0))}" stroke="${INK}" stroke-width="2"/><line x1="${n1(x0)}" x2="${n1(x0)}" y1="${n1(y0)}" y2="${n1(y1)}" stroke="${INK}" stroke-width="2"/>` +
       `<clipPath id="gal${i}"><rect x="${n1(x0)}" y="${n1(y0 - 4)}" width="${n1(x1 - x0 + 4)}" height="${n1(y1 - y0 + 4)}"/></clipPath>` +
