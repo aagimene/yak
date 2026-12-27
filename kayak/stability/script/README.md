@@ -366,6 +366,14 @@ Diagram: peak angles marked
 
 What’s the practical difference between having the peak righting arm at lower or higher tilt angles?
 
+### findout   (linked to previous)
+
+![findout](thumbs/findout.jpg)
+
+Diagram: three hulls, three curves
+
+Let’s find out.
+
 ### terms
 
 ![terms](thumbs/terms.jpg)
@@ -413,14 +421,6 @@ Kayaks with pronounced edges along the hull (chines), or deep v-shaped bottoms (
 Diagram: the four small curves slide into one chart
 
 How do their stability curves compare?
-
-### findout
-
-![findout](thumbs/findout.jpg)
-
-Diagram: three hulls, three curves
-
-Let’s find out.
 
 ## Part 7. Paddler and waves
 
