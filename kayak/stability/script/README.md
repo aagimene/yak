@@ -212,7 +212,7 @@ Diagram: add question marks to the previous
 
 Diagram: back to the tilted kayak
 
-if we go back to the slightly tilted kayak, lets measure exactly how much it's being rotated back upright
+If we go back to the slightly tilted kayak, lets measure exactly how much it's being rotated back upright
 
 ### wrench   (linked to previous)
 
@@ -324,54 +324,6 @@ Diagram: three hulls, three curves
 
 Here are their stability profiles compared on a single chart.
 
-### terms
-
-![terms](thumbs/terms.jpg)
-
-Diagram: sea kayak curve with primary and secondary bands
-
-You’ll often read or hear the terms primary stability and secondary stability.
-
-### primary   (linked to previous)
-
-![primary](thumbs/primary.jpg)
-
-Diagram: hull rocks near upright; primary band lit
-
-Primary generally meaning how stable when at near 0 tilt (centered on flat water),
-
-### secondary   (linked to previous)
-
-![secondary](thumbs/secondary.jpg)
-
-Diagram: hull held on edge, spine upright; secondary band lit
-
-and secondary meaning how stable when at higher angles, or on a kayak’s “edge”, either in waves or just leaning (“edging”) a kayak by curving your spine sideways
-
-### prim
-
-![prim](thumbs/prim.jpg)
-
-Diagram: recreational and flat-bottom hulls, each with a small curve
-
-Recreational kayaks and other flat bottomed boats usually have high primary stability
-
-### sec   (linked to previous)
-
-![sec](thumbs/sec.jpg)
-
-Diagram: adds chines and deep vee hulls with curves
-
-Kayaks with pronounced edges along the hull (chines), or deep v-shaped bottoms (vee keels) are usually designed to have high secondary stability
-
-### compare   (linked to previous)
-
-![compare](thumbs/compare.jpg)
-
-Diagram: the four small curves slide into one chart
-
-How do their stability curves compare?
-
 ## Part 6. The ideal curve
 
 ### ideal
@@ -414,7 +366,55 @@ Diagram: peak angles marked
 
 What’s the practical difference between having the peak righting arm at lower or higher tilt angles?
 
-### findout   (linked to previous)
+### terms
+
+![terms](thumbs/terms.jpg)
+
+Diagram: sea kayak curve with primary and secondary bands
+
+We often describe a kayak’s stability profile as having good ‘primary’ or ‘secondary’ stability.
+
+### primary   (linked to previous)
+
+![primary](thumbs/primary.jpg)
+
+Diagram: hull rocks near upright; primary band lit
+
+Primary generally meaning how stable when at near 0 tilt (centered on flat water),
+
+### secondary   (linked to previous)
+
+![secondary](thumbs/secondary.jpg)
+
+Diagram: hull held on edge, spine upright; secondary band lit
+
+and secondary meaning how stable when at higher angles, or on a kayak’s “edge”, either in waves or just leaning (“edging”) a kayak by curving your spine sideways
+
+### prim
+
+![prim](thumbs/prim.jpg)
+
+Diagram: recreational and flat-bottom hulls, each with a small curve
+
+Recreational kayaks and other flat bottomed boats usually have high primary stability
+
+### sec   (linked to previous)
+
+![sec](thumbs/sec.jpg)
+
+Diagram: adds chines and deep vee hulls with curves
+
+Kayaks with pronounced edges along the hull (chines), or deep v-shaped bottoms (vee keels) are usually designed to have high secondary stability
+
+### compare   (linked to previous)
+
+![compare](thumbs/compare.jpg)
+
+Diagram: the four small curves slide into one chart
+
+How do their stability curves compare?
+
+### findout
 
 ![findout](thumbs/findout.jpg)
 

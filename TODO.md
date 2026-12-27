@@ -95,3 +95,4 @@ chunked, prioritised and confirmed by the owner.
 | Part 3 `righting`: the kayak swings back upright, overshoots and settles with a few shrinking wobbles | 2026-12-26 |
 | Part 4 wrench: its heads keep one size as its length changes; closer camera on `longer` and `rightingarm` | 2026-12-26 |
 | Stability curve: "+ righting" label moved beside the curve so nothing overlaps it | 2026-12-26 |
+| Primary and secondary stability slides moved to follow the “practical difference” question, with new opening line | 2026-12-27 |
