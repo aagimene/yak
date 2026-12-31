@@ -30,11 +30,11 @@ const SCENES = {
   log:      { view: 'section', shape: 'log', S: 440, paddler: 1, legs: 1 },
   rolls:    { view: 'section', shape: 'log', S: 440, paddler: 1, legs: 1, anim: 'capsize', bubble: true },
   why:      { view: 'section', shape: 'log', S: 440, paddler: 1, legs: 1, heel: 180, bubble: true },
-  forces:   { view: 'section', shape: 'log', S: 440, paddler: 1, legs: 1, forces: 1, duo: true, cutPrev: true },
+  forces:   { view: 'section', shape: 'log', S: 440, paddler: 1, legs: 1, vec: 1, flabels: 1, duo: true, cutPrev: true },
   gravity:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 1, duo: true },
   buoyancy: { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 1, ducks: 1, duo: true },
-  cancel:   { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, forces: 1, duo: true },
-  centers:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, vecMs: 1100, names: true, duo: true },
+  cancel:   { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, flabels: 1, duo: true },
+  centers:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, names: true, duo: true },
   aligned:  { view: 'section', shape: 'log', S: 440, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, plumb: true, duo: true },
   sym1:     { view: 'section', shape: 'boat', S: 540, paddler: 0.15, cells: 0.5, ducks: 1, vec: 1, mirror: true },
   sym2:     { view: 'section', shape: 'boat', S: 540, paddler: 1, vec: 1, mirror: true },
@@ -124,14 +124,16 @@ for (const s of steps) {
   if (len > 170) s.classList.add('xlong');
   snaps.append(Object.assign(document.createElement('div'), { className: 'snap' }));     // one snap stop per step
 }
+root.classList.add('snapping');                  // scroll snapping only once the snap stops exist
+
 const wireG = hullSvg.querySelector('#v-wire');
 if (wireG) drawWire(wireG);
 
 // Numeric state of the section diagram, and the order its parts change in.
 for (const [name, s] of Object.entries(SCENES)) { s.name = name; if (s.heelAt === 'capsize') s.heel = capsizeAngle(curveOf(s.shape, s.xmax)); }
-const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'cells', 'ducks', 'vec', 'arm', 'curl', 'spin', 'wrench', 'icons', 'plain', 'zoom', 'hold', 'gp', 'gs', 'merge', 'sp', 'sq'];
-const OVERLAYS = ['forces', 'cells', 'ducks', 'vec', 'spin', 'arm', 'curl', 'wrench', 'icons', 'plain'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'zoom', 'hold'];
-const target = scene => ({ gp: 0, gs: 0, merge: 0, sp: 0, sq: 0, spin: 0, wrench: 0, icons: 0, plain: 0, zoom: 0, hold: 0, heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
+const NUM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'heel', 'paddler', 'legs', 'forces', 'flabels', 'cells', 'ducks', 'vec', 'arm', 'curl', 'spin', 'wrench', 'icons', 'plain', 'zoom', 'hold', 'gp', 'gs', 'merge', 'sp', 'sq'];
+const OVERLAYS = ['forces', 'flabels', 'cells', 'ducks', 'vec', 'spin', 'arm', 'curl', 'wrench', 'icons', 'plain'], FORM = ['b', 'd', 'e', 'top', 'kg', 'A', 'S', 'zoom', 'hold'];
+const target = scene => ({ gp: 0, gs: 0, merge: 0, sp: 0, sq: 0, spin: 0, wrench: 0, icons: 0, plain: 0, zoom: 0, hold: 0, flabels: 0, heel: 0, S: 400, paddler: 0, legs: 0, forces: 0, cells: 0, ducks: 0, vec: 0, arm: 0, curl: 0, ...SHAPES[scene.shape ?? scene.cycle?.[0] ?? 'half'], ...pick(scene) });
 const pick = s => Object.fromEntries(NUM.filter(k => typeof s[k] === 'number').map(k => [k, s[k]]));
 const layoutOf = s => `${s.view}|${s.chart ? 1 : 0}|${s.game ? s.name : ''}`;
 const ease = u => u * u * (3 - 2 * u);
@@ -139,6 +141,10 @@ const ease = u => u * u * (3 - 2 * u);
 let active = -1, scene = SCENES.title, cur = target(SCENES.why), tgt = { ...cur };
 let queue = [];          // stages still to play: [{ keys, ms }]
 let stageRun = null;     // the stage playing now: { keys, ms, t0, from }
+// A one-off animation must be seen: until it has played, scrolling cannot move on from its slide (backwards is free).
+const MUST_SEE = new Set(['capsize', 'tipover', 'settle']);
+let seen = true;
+const mayLeave = () => seen || still.matches || !MUST_SEE.has(scene.anim);
 let animT0 = null;       // when the scene's own animation (capsize, sweep ...) started; null = not yet
 let userHeel = null;     // the tilt the reader dragged to on a `drag` scene
 let spinT = 0;           // seconds the 3-D hull has been turning
@@ -168,7 +174,7 @@ function setActive(i) {
   steps.forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; });
   scene = SCENES[steps[i].dataset.scene] ?? SCENES.title;
   tgt = target(scene);
-  animT0 = null; growT0 = null; cycleI = 0; userHeel = null; spinT = 0;
+  animT0 = null; growT0 = null; cycleI = 0; userHeel = null; spinT = 0; seen = !MUST_SEE.has(scene.anim);
   stage.classList.toggle('drag', !!scene.drag);
   stage.classList.toggle('dark', !!scene.dark);
   stage.classList.toggle('centered', scene.view === 'none');
@@ -213,7 +219,12 @@ function onScroll() {
   const pos = Math.max(0, -r.top) / vh;
   bar.style.transform = `scaleX(${Math.min(1, pos / (steps.length - 1))})`;
   root.classList.toggle('past', pos > steps.length - 0.5);
-  setActive(Math.min(steps.length - 1, Math.round(pos)));
+  const want = Math.min(steps.length - 1, Math.round(pos));
+  if (want > active && active >= 0 && !mayLeave()) {     // a swipe past an animation that has not played yet: back to it
+    scrollTo({ top: scrolly.offsetTop + active * vh, behavior: 'auto' });
+    return;
+  }
+  setActive(want);
 }
 
 function kick() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -254,6 +265,7 @@ function frame(now) {
         const u = Math.min(1, Math.max(0, (t - (scene.wait ?? 0.7)) / 2.8)), from = scene.heel ?? 0;
         cur.heel = from + (180 - from) * ease(u) + (from ? 0 : 3 * Math.sin(t * 5) * (1 - u));
         busy = u < 1;
+        if (!busy) seen = true;
       } else if (scene.anim === 'widen') {                 // the hull grows wider and back; its weight stays the same
         cur.b = SHAPES[scene.shape].b + 0.05 * (1 - Math.cos(t * 1.1));
         busy = true;
@@ -265,6 +277,7 @@ function frame(now) {
         const u1 = c((t - 0.8) / 3.4), u2 = c((t - 5.4) / 2.6);
         cur.heel = a + (b - a) * ease(u1) + (180 - b) * ease(u2);
         busy = u2 < 1;
+        if (!busy) seen = true;
       } else if (scene.anim === 'rock' || scene.anim === 'edge') {
         cur.heel = scene.anim === 'rock' ? (scene.amp ?? 7) * Math.sin(t * (scene.amp ? 1.1 : 1.6)) : 34 + 10 * Math.sin(t * 1.3);
         busy = true;
@@ -276,6 +289,7 @@ function frame(now) {
         // With a period it overshoots and wobbles a few times first, each swing smaller than the last.
         const u = Math.max(0, t - (scene.wait ?? 1.8)), k = scene.damp ?? 0.8, w = scene.period ? (2 * Math.PI) / scene.period : 0;
         busy = u < 5;
+        if (!busy) seen = true;
         cur.heel = busy ? (scene.heel ?? 0) * Math.exp(-k * u) * (w ? Math.cos(w * u) + (k / w) * Math.sin(w * u) : 1) : 0;
       } else if (scene.anim === 'wobble') {
         cur.heel = 4 * Math.sin(t * 2.2);
@@ -358,11 +372,9 @@ function render() {
     });
     let extra = '';
     const G = out.X(out.fl.G), B = out.X(out.fl.B);
-    if (cur.forces > 0.01) {
-      // The two forces as one big arrow each, from the center it acts at, in line and meeting tip to tip,
-      // each with its icon: a weight for gravity, a rubber duck for buoyancy.
-      const L = REACH * Math.min(1, cur.forces * 1.3), o = 0, dot = (p, c) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="11" fill="${c}" stroke="#fff" stroke-width="3"/>`;
-      extra = `<g opacity="${cur.forces.toFixed(2)}">` + arrow([G[0] + o, G[1]], [G[0] + o, G[1] + L], GRAV, 12) + arrow([B[0] - o, B[1]], [B[0] - o, B[1] - L], RESTORE, 12) + dot(G, GRAV) + dot(B, RESTORE) +
+    if (cur.flabels > 0.01) {
+      // Name the two forces (the arrows are forcesSVG's, the same ones the next slides keep): a weight for gravity, a rubber duck for buoyancy.
+      extra = `<g opacity="${cur.flabels.toFixed(2)}">` +
         weight(G[0] + 150, G[1] - 6, 66) + `<text x="${(G[0] + 196).toFixed(1)}" y="${(G[1] + 12).toFixed(1)}" class="call" fill="${GRAV}">gravity</text>` +
         duck(B[0] - 150, B[1] + 46, 86) + `<text x="${(B[0] - 196).toFixed(1)}" y="${(B[1] + 62).toFixed(1)}" text-anchor="end" class="call" fill="${RESTORE}">buoyancy</text></g>`;
     }
@@ -559,6 +571,7 @@ function go(dir) {
   if (scrollY > end + 2 || (scrollY >= end - 2 && dir > 0)) return false;       // below the story: scroll normally
   const i = Math.round((scrollY - top) / vh) + dir;
   if (i < 0) return false;
+  if (dir > 0 && !mayLeave()) return true;               // the animation on this slide has not played yet: stay
   scrollTo({ top: top + Math.min(i, steps.length) * vh, behavior: still.matches ? 'auto' : 'smooth' });
   return true;
 }

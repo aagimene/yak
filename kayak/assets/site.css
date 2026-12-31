@@ -30,7 +30,7 @@ a { color: inherit; }
 .step h1 { font: 700 clamp(2.6rem, 9vw, 5.5rem)/1.02 var(--serif); letter-spacing: -0.02em; }
 .hint { display: none; }
 
-.js { scroll-snap-type: y mandatory; }
+.js.snapping { scroll-snap-type: y mandatory; }   /* only once story.js has made the snap stops */
 .snap { height: 100vh; height: 100svh; scroll-snap-align: start; scroll-snap-stop: always; }
 .after { scroll-snap-align: start; }
 /* Stage and snap stops share one grid cell, so the pinned stage is confined to the story. */

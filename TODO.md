@@ -98,3 +98,6 @@ chunked, prioritised and confirmed by the owner.
 | Primary and secondary stability slides moved to follow the “practical difference” question, with new opening line | 2026-12-27 |
 | Storyboard round: new Part 5 text, primary/secondary fill slides (0-15°, 30°+), round-bottom hull in the gallery, “Let's find out.” removed | 2026-12-27 |
 | Part 7 opening rebuilt: still paddler on flat water and waves, hips, centre of gravity shift with righting-arm inset, three hulls' hip lean compared; guided game no longer locks any test | 2026-12-27 |
+| No flash of stacked captions on load (layout class set before first paint; scroll snapping only once its stops exist) | 2026-12-31 |
+| Part 2: the force arrows stay put from `cancel` to `centers` instead of being drawn again | 2026-12-31 |
+| Capsize, righting and tip-over animations can't be scrolled past until they have played (wheel, keys, touch; back is free; off with reduced motion) | 2026-12-31 |
