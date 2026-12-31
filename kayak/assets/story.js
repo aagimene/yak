@@ -13,6 +13,7 @@ const hullCurve = k => ({ pts: curveOf(k), color: HULLS[k] });
 const slopeOf = (() => { const m = {}; return k => (m[k] ??= curveOf(k).map((p, i, a) => { const u = a[Math.max(0, i - 1)], v = a[Math.min(a.length - 1, i + 1)]; return { deg: p.deg, gz: (v.gz - u.gz) / (v.deg - u.deg) }; })); })();
 const gameHull = k => ({ key: k, label: LABELS[k], color: HULLS[k], poly: hullPoly(k), A: SHAPES[k].A, kg: SHAPES[k].kg });
 const THREE = ['rec', 'sea', 'k1'], SIZES = ['small', 'medium', 'large'];
+const SIM = ['rec', 'sea', 'k1', 'round', 'chine', 'deepv'], SIM_WATERS = ['flat', ...SIZES, 'chop', 'swell', 'face'];      // the simulator
 const TRIO = ['rec', 'chine', 'deepv'], GALLERY = ['rec', 'barge', 'round', 'chine', 'deepv'];
 const PRIMARY = [0, 15], SECONDARY = [30, 90];                 // the tilt ranges the two words usually mean      // primary and secondary stability
 
@@ -76,7 +77,8 @@ const SCENES = {
   hips:     { view: 'game', game: { auto: true, hulls: ['sea'], water: 'medium' } },
   shift:    { view: 'game', game: { auto: true, hulls: ['sea'], water: 'medium', vectors: true, inset: 'arm' } },
   adapt:    { view: 'game', game: { auto: true, side: true, hulls: THREE, water: 'medium', inset: 'lean' } },
-  turn:     { view: 'game', game: { hulls: THREE, stages: SIZES.flatMap(w => THREE.map(h => ({ water: w, hull: h }))) } },
+  adapt2:   { view: 'game', game: { auto: true, side: true, hulls: THREE, water: 'medium', inset: 'lean' } },
+  turn:     { view: 'game', game: { hulls: SIM, stages: SIM_WATERS.flatMap(w => SIM.map(h => ({ water: w, hull: h }))) } },
   quick:    { view: 'plot', chart: THREE },
   slope:    { view: 'plot', chart: THREE, deriv: true },
   steep:    { view: 'plot', chart: THREE, deriv: true },
@@ -93,10 +95,10 @@ const SCENES = {
   compare:  { view: 'gallery', gp: 1, gs: 1, merge: 1 },
   again:    { view: 'game', game: { hulls: TRIO, stages: [...TRIO.map(h => ({ water: 'flat', hull: h })), { water: 'chop', hull: null }, { water: 'swell', hull: null }, { water: 'face', hull: null }] } },
   surfing:  { view: 'none' },
-  side:     { view: 'game', game: { auto: true, hulls: ['rec'], water: 'current' } },
-  butt:     { view: 'game', game: { auto: true, hulls: ['rec'], water: 'current', target: 14 } },
-  tryit:    { view: 'game', game: { hulls: TRIO, waters: ['current'] } },
-  surf:     { view: 'game', game: { hulls: TRIO, waters: ['surf'] } },
+  side:     { view: 'game', game: { auto: true, rigid: true, hulls: ['sea'], water: 'current' } },
+  butt:     { view: 'game', game: { auto: true, hulls: ['sea'], water: 'current', target: 14 } },
+  tryit:    { view: 'game', game: { hulls: ['sea'], waters: ['current'] } },
+  surf:     { view: 'game', game: { hulls: ['sea'], waters: ['surf'] } },
   rev1:     { view: 'pair' },
   rev2:     { view: 'gallery', gp: 1, gs: 1, merge: 1 },
   rev3:     { view: 'plot', chart: ['rec', 'deepv'], bands: 'both' },

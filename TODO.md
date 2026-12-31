@@ -101,3 +101,5 @@ chunked, prioritised and confirmed by the owner.
 | No flash of stacked captions on load (layout class set before first paint; scroll snapping only once its stops exist) | 2026-12-31 |
 | Part 2: the force arrows stay put from `cancel` to `centers` instead of being drawn again | 2026-12-31 |
 | Capsize, righting and tip-over animations can't be scrolled past until they have played (wheel, keys, touch; back is free; off with reduced motion) | 2026-12-31 |
+| Part 7: `quick` to `lowest` removed; `again` merged into `turn`, now a simulator (six hulls, seven kinds of water); new `adapt2` | 2026-12-31 |
+| Part 8: current slides on the sea kayak; `side` shows a still paddler flipped upstream by a 2.5 m/s current (threshold 2.4 m/s); current model now bluff-body drag on a free kayak (Hoerner 1965), standing wave current 1.0 m/s; capsized demos replay | 2026-12-31 |

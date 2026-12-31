@@ -41,7 +41,7 @@ export function createGame(el) {
     </div>`;
   const sceneEl = el.querySelector('.g-scene'), track = el.querySelector('.g-track'), go = el.querySelector('.g-go'), next = el.querySelector('.g-next');
   let cfg = { hulls: [] }, boats = [], si = 0, wk = 'flat', me = 0, results = {}, tried = false;
-  let state = 'idle', t = 0, raf = 0, last = 0, acc = 0, press = 0, outcome = null, armTop = 0;
+  let state = 'idle', t = 0, raf = 0, last = 0, acc = 0, press = 0, outcome = null, armTop = 0, overAt = null;
   const stage = () => cfg.stages?.[si], guided = () => !!cfg.stages;
 
   function set(c) {
@@ -65,7 +65,7 @@ export function createGame(el) {
     });
     armTop = 0;
     if (cfg.inset === 'arm') for (const b of boats) if (b) for (let d = -60; d <= 60; d += 2) armTop = Math.max(armTop, 2.5 * Math.abs(b.hull.gz(d * RAD, 0)), 0.04);
-    t = 0; acc = 0; outcome = null; tried = false;
+    t = 0; acc = 0; outcome = null; tried = false; overAt = null;
     state = cfg.auto ? 'running' : 'idle';
     sync();
     draw();
@@ -135,6 +135,10 @@ export function createGame(el) {
       t += DT;
       if (cfg.inset === 'lean' && Math.round(t / DT) % 8 === 0) for (const b of boats) if (b) { b.trace.push([t, b.theta]); if (b.trace.length > 300) b.trace.shift(); }
       if (!cfg.auto && state === 'running' && t >= P.run) finish(true);
+    }
+    if (cfg.auto && boats.every(b => !b || b.over)) {        // a demo that capsized plays again after a pause
+      overAt ??= t;
+      if (t - overAt > 2.5) { reset(); return; }
     }
     draw();
     if (state === 'running') raf = requestAnimationFrame(frame);
@@ -208,9 +212,10 @@ export function createGame(el) {
       if (y > -10 && y < 540) back += `<line x1="0" x2="800" y1="${n1(y)}" y2="${n1(y)}" stroke="#d9d6cf" stroke-width="2" stroke-dasharray="14 10"/>`;
     }
     if (mine && (w.kind === 'flow' || w.kind === 'surf')) {    // streaks carried along by the moving water
-      const E = water(w, t, 0, mine.s), U = w.U * Math.min(1, t / 2), span = 7;
+      const E = water(w, t, 0, mine.s), r = w.ramp ?? 2, span = 7;
+      const moved = w.U * (t < r ? (t * t) / (2 * r) : t - r / 2) - (w.kind === 'flow' ? mine.s.x : 0);      // water past the kayak: a drifting kayak stops seeing it move
       for (let i = 0; i < 9; i++) for (const depth of [0.16, 0.42]) {
-        const x = ((((i * span) / 9 + (depth > 0.3 ? 0.4 : 0) + U * t * (depth > 0.3 ? 0.8 : 1)) % span) + span) % span - span / 2;
+        const x = ((((i * span) / 9 + (depth > 0.3 ? 0.4 : 0) + moved * (depth > 0.3 ? 0.8 : 1)) % span) + span) % span - span / 2;
         const p = V.surf(w.kind === 'surf' ? x + w.L / 4 : x), q = V.surf(w.kind === 'surf' ? x + w.L / 4 + 0.22 : x + 0.22), o = depth * S;
         marks += `<path d="M${n1(p[0])} ${n1(p[1] + o)}L${n1(q[0])} ${n1(q[1] + o)}m-9 -6l9 6l-9 6" fill="none" stroke="#5aa2cf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="${Math.min(1, t / 1.5).toFixed(2)}"/>`;
       }

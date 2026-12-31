@@ -244,7 +244,7 @@ The longer the wrench, the harder the same forces tilt the kayak.
 
 Diagram: the kayak rocks slowly; weights and duckies on, the same duckies move from side to side, none added or removed
 
-The total weight is constant, and so is the submerged volume: tilting the kayak moves the duckies, but never adds or removes any.
+The forces themselves do not change: the weight is constant, and the duckies shift but do not increase or decrease.
 
 ### rightingarm   (linked to previous)
 
@@ -470,11 +470,19 @@ Diagram: show 3 different hulls on exact same waves and show the different hip r
 
 That hip rotation is a learned skill, and the paddler has to adapt to balance on different hull shapes.
 
+### adapt2   (linked to previous)
+
+![adapt2](thumbs/adapt2.jpg)
+
+Diagram: same as before
+
+Note how much hip rotation is required for different hull shapes. The "K1" may be easier to capsize in flat water, but requires less hip rotation to balance in rough water.
+
 ### turn
 
 ![turn](thumbs/turn.jpg)
 
-Diagram: guided game: three hulls, small / medium / large waves
+Diagram: simulator: six hulls (recreational, sea, K1, round bottom, chines, deep vee) on flat water, small / medium / large waves, wind chop, ocean swell, wave face; any test in any order
 
 Let's see how well you can keep a kayak from capsizing on different hulls and different waves.
 
@@ -484,57 +492,6 @@ Let's see how well you can keep a kayak from capsizing on different hulls and di
 - medium/k1: The K1 starts getting close to the capsize angle
 - large/rec: In large waves, the rec kayak finds the tipping point and becomes very difficult to avoid capsize.
 - large/k1: Good luck with this one...
-
-### quick
-
-![quick](thumbs/quick.jpg)
-
-Diagram: three curves
-
-As you probably experienced, when the righting arm changes quickly (like when the flat hull gets close to capsize) you need faster reaction time to correct, making it harder to balance.
-
-### slope   (linked to previous)
-
-![slope](thumbs/slope.jpg)
-
-Diagram: slope of each curve
-
-We can derive that rate of change as the slope of the stability curve
-
-### steep   (linked to previous)
-
-![steep](thumbs/steep.jpg)
-
-Diagram: slope of each curve
-
-A steep start feels solid on flat water, but it also makes the kayak follow every wave.
-
-### did   (linked to previous)
-
-![did](thumbs/did.jpg)
-
-Diagram: slope chart, with the largest waves each hull survived
-
-Did you last longest in the hulls with the lowest rates of change in the righting arm?
-
-### lowest
-
-![lowest](thumbs/lowest.jpg)
-
-Diagram: game: low-slope hull, pick the wave size
-
-What happens if we design for the lowest rate of change of the righting arm then?
-
-## Part 8. Kinds of water
-
-### again
-
-![again](thumbs/again.jpg)
-
-Diagram: guided game: flat water with each hull, then wind chop, ocean swell, wave face
-
-Let’s do this again, starting from flat water, but this time alongside some hulls designed for secondary stability, one with chines and one with a deep v keel, and in some more realistic wave scenarios
-
 - flat/rec: A flat kayak on flat water is very stable. A cheerio floating in a bowl of milk.
 - flat/chine: A kayak designed for secondary stability has to lean a little bit to one side to be stable, and requires a little lean help from the paddler. A balancing buoy.
 - flat/deepv: A kayak designed for secondary stability has to lean a little bit to one side to be stable, and requires a little lean help from the paddler. A balancing buoy.
@@ -542,33 +499,35 @@ Let’s do this again, starting from flat water, but this time alongside some hu
 - swell: A long ocean swell makes big long hills. The kayak tilts with the hill, but so does the water under it, so it barely notices.
 - face: A steep wave face that stays put is different. Now you do have to get on the edge of the kayak.
 
+## Part 8. Kinds of water
+
 ### surfing
 
 Diagram: text only
 
-Ok this is fun let’s try to surf
+Now let's also add some currents
 
 ### side
 
 ![side](thumbs/side.jpg)
 
-Diagram: game plays itself: side current, held level
+Diagram: sea kayak, paddler sitting still, meets a 2.5 m/s current and is flipped upstream; plays again
 
-First, balancing in side current on flat water
+Without leaning, a current can sweep your buoyancy vector out from underneath you, like pulling a rug
 
 ### butt   (linked to previous)
 
 ![butt](thumbs/butt.jpg)
 
-Diagram: game plays itself: side current, bottom turned to the current
+Diagram: sea kayak, same current, paddler leans the hull downstream: stays up
 
-You have to face your butt towards oncoming current, so the water can’t grab your upstream edge and trip you
+You have to face your butt towards oncoming current to avoid capsize.
 
 ### tryit
 
 ![tryit](thumbs/tryit.jpg)
 
-Diagram: game: side current, pick a hull
+Diagram: game: sea kayak in the same current
 
 Try it
 
@@ -576,7 +535,7 @@ Try it
 
 ![surf](thumbs/surf.jpg)
 
-Diagram: game: standing wave, pick a hull; sunglasses after 8 s
+Diagram: game: sea kayak on a standing wave; sunglasses after 8 s
 
 Now let’s put that current up on a wave
 
