@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const HTML = join(root, 'kayak/stability/index.html'), MD = join(root, 'kayak/stability/script/README.md');
-const STEP = /    <section class="step[^"]*" data-scene="([^"]+)">(.*?)<\/section>\n/gs;
+const STEP = /    <section class="step[^"]*" data-scene="([^"]+)"[^>]*>(.*?)<\/section>\n/gs;
 
 // Inline text: *x* is emphasis, (+x) is the "positive" colour, (-x) the "negative" colour,
 // (g:x) is bold in the gravity colour, (b:x) bold in the buoyancy colour.
@@ -19,14 +19,15 @@ const toHtml = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g,
 const toMd = h => h.replace(/<b class="grav">(.*?)<\/b>/g, '(g:$1)').replace(/<b class="buoy">(.*?)<\/b>/g, '(b:$1)').replace(/<span class="pos">(.*?)<\/span>/g, '(+$1)').replace(/<span class="neg">(.*?)<\/span>/g, '(-$1)')
   .replace(/<em>(.*?)<\/em>/g, '*$1*').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
-/** README.md -> [{ id, text[], sub[], stages[[key, text]], list[] }] */
+/** README.md -> [{ id, part, text[], sub[], stages[[key, text]], list[] }]; part: the heading above the first slide of each part. */
 function parse(md) {
   const slides = [];
-  let cur = null, para = null;
+  let cur = null, para = null, part = null;
   for (const raw of md.split('\n')) {
     const line = raw.trim();
     let m;
-    if ((m = /^###\s+(\S+)/.exec(line))) { cur = { id: m[1], text: [], sub: [], stages: [], list: [] }; slides.push(cur); para = null; continue; }
+    if ((m = /^##\s+(.*?)\s*✓?\s*$/.exec(line)) && !line.startsWith('###')) part = m[1];
+    if ((m = /^###\s+(\S+)/.exec(line))) { cur = { id: m[1], part, text: [], sub: [], stages: [], list: [] }; part = null; slides.push(cur); para = null; continue; }
     if (/^#{1,2}\s/.test(line) || /^---+$/.test(line)) { cur = null; continue; }
     if (!cur) continue;
     if (!line) { para = null; continue; }
@@ -48,7 +49,8 @@ function stepHtml(s) {
   } else for (const t of s.text) out.push(`      <p>${toHtml(t)}</p>`);
   for (const t of s.sub) out.push(`      <p class="sub">${toHtml(t)}</p>`);
   if (s.list.length) out.push('      <ol class="sub">', ...s.list.map(t => `        <li>${toHtml(t)}</li>`), '      </ol>');
-  return `    <section class="step${s.id === 'title' ? ' big' : ''}" data-scene="${s.id}">\n${out.join('\n')}\n    </section>\n`;
+  const part = s.part ? ` data-part="${toHtml(s.part).replace(/"/g, '&quot;')}"` : '';      // the slide navigator's headings
+  return `    <section class="step${s.id === 'title' ? ' big' : ''}" data-scene="${s.id}"${part}>\n${out.join('\n')}\n    </section>\n`;
 }
 
 function apply() {

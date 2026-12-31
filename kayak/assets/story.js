@@ -129,7 +129,35 @@ for (const s of steps) {
   const link = SCENES[s.dataset.scene]?.link;                 // a card inside the slide, leading on
   if (link) s.insertAdjacentHTML('beforeend', `<a class="card step-link" href="${link.href}"><span>${link.label}</span><b aria-hidden="true">→</b></a>`);     // one snap stop per step
 }
-root.classList.add('snapping');                  // scroll snapping only once the snap stops exist
+root.classList.add('snapping');
+
+// The slide navigator: every slide under its part heading; a click jumps straight there (past any animation not yet seen).
+const navEl = document.querySelector('.slides-nav'), navBtn = document.querySelector('.nav-toggle');
+function jumpTo(i) {
+  seen = true;
+  scrollTo({ top: scrolly.offsetTop + i * stage.offsetHeight, behavior: 'auto' });
+  openNav(false);
+}
+function openNav(on) {
+  if (!navEl) return;
+  navEl.hidden = !on;
+  navBtn.setAttribute('aria-expanded', on);
+  root.classList.toggle('nav-open', on);
+  if (on) navEl.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+}
+if (navEl) {
+  let html = '';
+  steps.forEach((s, i) => {
+    if (s.dataset.part) html += `${html ? '</ol>' : ''}<h3>${s.dataset.part}</h3><ol>`;
+    const p = s.querySelector('h1, p'), t = (p?.textContent ?? '').trim().replace(/\s+/g, ' ');
+    html += `<li><button type="button" data-go="${i}">${t.length > 64 ? t.slice(0, 62) + '…' : t}</button></li>`;
+  });
+  navEl.innerHTML = html + '</ol>';
+  navEl.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) jumpTo(+b.dataset.go); });
+  navBtn.addEventListener('click', () => openNav(navEl.hidden));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !navEl.hidden) openNav(false); });
+  addEventListener('pointerdown', e => { if (!navEl.hidden && !e.target.closest('.slides-nav, .nav-toggle')) openNav(false); });      // a tap outside closes it
+}                  // scroll snapping only once the snap stops exist
 
 const wireG = hullSvg.querySelector('#v-wire');
 if (wireG) drawWire(wireG);
@@ -177,6 +205,7 @@ function setActive(i) {
   const cut = hi - lo === 1 && lo >= 0 && SCENES[steps[hi].dataset.scene]?.cutPrev;      // a deliberate break between two neighbouring slides
   active = i;
   steps.forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; });
+  navEl?.querySelectorAll('[data-go]').forEach(b => b.toggleAttribute('aria-current', +b.dataset.go === i));
   scene = SCENES[steps[i].dataset.scene] ?? SCENES.title;
   tgt = target(scene);
   animT0 = null; growT0 = null; cycleI = 0; userHeel = null; spinT = 0; seen = !MUST_SEE.has(scene.anim);
@@ -583,6 +612,7 @@ function go(dir) {
   return true;
 }
 addEventListener('wheel', e => {
+  if (e.target.closest?.('.slides-nav')) return;          // scrolling the navigator's own list
   if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
   const end = scrolly.offsetTop + steps.length * stage.offsetHeight;
   if (scrollY > end + 2 || (scrollY >= end - 2 && e.deltaY > 0)) return;
