@@ -482,7 +482,7 @@ Note how much hip rotation is required for different hull shapes. The "K1" may b
 
 ![turn](thumbs/turn.jpg)
 
-Diagram: simulator: six hulls (recreational, sea, K1, round bottom, chines, deep vee) on flat water, small / medium / large waves, wind chop, ocean swell, wave face; any test in any order
+Diagram: simulator: “Select your kayak” (six hulls) and “Select the scenario” (seven kinds of water), each cycled with ◀ ▶; until play, a preview with the perfect paddler
 
 Let's see how well you can keep a kayak from capsizing on different hulls and different waves.
 
@@ -540,6 +540,12 @@ Diagram: game: sea kayak on a standing wave; sunglasses after 8 s
 Now let’s put that current up on a wave
 
 ## Part 9. Review, conclusion, and the full demo
+
+### review
+
+Diagram: text only
+
+Let's review
 
 ### rev1
 

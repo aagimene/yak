@@ -103,3 +103,6 @@ chunked, prioritised and confirmed by the owner.
 | Capsize, righting and tip-over animations can't be scrolled past until they have played (wheel, keys, touch; back is free; off with reduced motion) | 2026-12-31 |
 | Part 7: `quick` to `lowest` removed; `again` merged into `turn`, now a simulator (six hulls, seven kinds of water); new `adapt2` | 2026-12-31 |
 | Part 8: current slides on the sea kayak; `side` shows a still paddler flipped upstream by a 2.5 m/s current (threshold 2.4 m/s); current model now bluff-body drag on a free kayak (Hoerner 1965), standing wave current 1.0 m/s; capsized demos replay | 2026-12-31 |
+| Simulator (`turn`): game-style “Select your kayak” / “Select the scenario” carousels with a live preview before play, and a tally of cleared combinations | 2026-12-31 |
+| Capsized kayaks in the games roll smoothly the rest of the way over instead of jumping upside down | 2026-12-31 |
+| New `review` slide (“Let's review”) after `surf` | 2026-12-31 |

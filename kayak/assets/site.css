@@ -235,6 +235,15 @@ button.g-cell:hover { border-color: var(--c); }
 .g-track:not(:empty) { display: grid; gap: 0.4rem; justify-items: center; }
 .g-track button:disabled { opacity: 0.45; cursor: default; }
 .g-lim { font-size: 20px; font-weight: 700; paint-order: stroke; stroke: var(--water); stroke-width: 5px; }
+.select .g-track { display: grid; gap: 0.35rem; justify-items: stretch; }
+.g-sel { display: grid; grid-template-columns: 2.6rem minmax(13.5rem, auto) 2.6rem; grid-template-rows: auto auto; align-items: center; column-gap: 0.4rem; }
+.g-sel-h { grid-column: 1 / -1; text-align: center; font: 700 0.8rem/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.g-sel button { height: 2.6rem; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font: 700 1rem/1 var(--sans); cursor: pointer; touch-action: manipulation; }
+.g-sel button:active { background: var(--ink); color: #fff; }
+.g-sel button:disabled { opacity: 0.3; cursor: default; }
+.g-sel-v { justify-self: center; text-align: center; font: 800 1.15rem/1.15 var(--sans); white-space: nowrap; }
+.g-sel-v .ok { color: #0072B2; } .g-sel-v .no { color: #D55E00; }
+.g-sel-n { justify-self: center; font: 700 0.8rem/1 var(--sans); color: var(--soft); }
 .g-keys { display: flex; align-items: center; gap: 0.4rem; }
 .g-keys button {
   min-width: 3.4rem; min-height: 2.9rem; padding: 0.3rem 0.9rem;
