@@ -9,11 +9,12 @@ const { chromium } = require('playwright');
   await Promise.all(Array.from({ length: N }, async (_, k) => {
     const p = await (await b.newContext({ viewport: { width: 900, height: 620 } })).newPage();
     await p.goto(base + 'kayak/stability/', { waitUntil: 'networkidle' });
-    await p.addStyleTag({ content: '.step, header.top { visibility: hidden !important; }' });
+    await p.addStyleTag({ content: '.step, header.top, .drawer { visibility: hidden !important; }' });
     const scenes = await p.evaluate(() => [...document.querySelectorAll('.step')].map(s => s.dataset.scene));
     for (let i = Math.floor((k * scenes.length) / N); i < Math.floor(((k + 1) * scenes.length) / N); i++) {
       const sc = scenes[i];
-      await p.evaluate(i => scrollTo({ top: document.querySelector('.scrolly').offsetTop + i * document.querySelector('.stage').offsetHeight, behavior: 'instant' }), i);
+      // Jump the way the slide navigator does, which may skip an animation that has not finished (scrolling may not).
+      await p.evaluate(i => { const l = document.querySelector('.drawer-list'); l.inert = false; l.querySelector(`[data-go="${i}"]`).click(); }, i);
       await p.waitForTimeout(sc === 'rightingarm' ? 9000 : slow.has(sc) ? 5700 : 3100);
       const at = await p.evaluate(() => [document.querySelector('.step.on').dataset.scene, document.querySelector('.stage').dataset.view]);
       if (at[0] !== sc) throw new Error(`expected ${sc}, page shows ${at[0]}`);
