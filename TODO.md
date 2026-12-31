@@ -106,3 +106,4 @@ chunked, prioritised and confirmed by the owner.
 | Simulator (`turn`): game-style “Select your kayak” / “Select the scenario” carousels with a live preview before play, and a tally of cleared combinations | 2026-12-31 |
 | Capsized kayaks in the games roll smoothly the rest of the way over instead of jumping upside down | 2026-12-31 |
 | New `review` slide (“Let's review”) after `surf` | 2026-12-31 |
+| Simulator moved after the current slides; third carousel “Select the current” (none, 1, 2, 2.5 m/s; drag model under waves and the wave face); “Let's review” button jumps to `review`; combinations with no caption show the opening line | 2026-12-31 |

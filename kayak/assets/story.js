@@ -78,7 +78,7 @@ const SCENES = {
   shift:    { view: 'game', game: { auto: true, hulls: ['sea'], water: 'medium', vectors: true, inset: 'arm' } },
   adapt:    { view: 'game', game: { auto: true, side: true, hulls: THREE, water: 'medium', inset: 'lean' } },
   adapt2:   { view: 'game', game: { auto: true, side: true, hulls: THREE, water: 'medium', inset: 'lean' } },
-  turn:     { view: 'game', game: { hulls: SIM, waters: SIM_WATERS, select: true } },
+  turn:     { view: 'game', game: { hulls: SIM, waters: SIM_WATERS, currents: [0, 1, 2, 2.5], select: true, exit: 'review' } },
   quick:    { view: 'plot', chart: THREE },
   slope:    { view: 'plot', chart: THREE, deriv: true },
   steep:    { view: 'plot', chart: THREE, deriv: true },
@@ -188,8 +188,10 @@ function setActive(i) {
     stage.classList.toggle('with-chart', !!scene.chart);
     if (scene.game) {
       const step = steps[active];                          // a guided game picks which of the step's lines is showing
-      game?.set({ ...scene.game, hulls: scene.game.hulls.map(gameHull), onStage: key => {
-        const ps = [...step.querySelectorAll('[data-stage]')], hit = ps.find(p => p.dataset.stage === key) ?? ps.find(p => p.dataset.stage === key.split('/')[0]);
+      const out = scene.game.exit && steps.findIndex(s => s.dataset.scene === scene.game.exit);      // a button out of the game, labelled with that slide's own words
+      const exit = out > 0 ? { label: steps[out].textContent.trim(), go: () => scrollTo({ top: scrolly.offsetTop + out * stage.offsetHeight, behavior: still.matches ? 'auto' : 'smooth' }) } : null;
+      game?.set({ ...scene.game, exit, hulls: scene.game.hulls.map(gameHull), onStage: key => {
+        const ps = [...step.querySelectorAll('[data-stage]')], hit = ps.find(p => p.dataset.stage === key) ?? ps.find(p => p.dataset.stage === key.split('/')[0]) ?? ps.find(p => p.dataset.stage === 'intro');      // no line for this one: the opening line
         for (const p of ps) p.classList.toggle('cur', p === hit);
       } });
     }

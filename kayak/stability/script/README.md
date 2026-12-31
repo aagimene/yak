@@ -478,27 +478,6 @@ Diagram: same as before
 
 Note how much hip rotation is required for different hull shapes. The "K1" may be easier to capsize in flat water, but requires less hip rotation to balance in rough water.
 
-### turn
-
-![turn](thumbs/turn.jpg)
-
-Diagram: simulator: “Select your kayak” (six hulls) and “Select the scenario” (seven kinds of water), each cycled with ◀ ▶; until play, a preview with the perfect paddler
-
-Let's see how well you can keep a kayak from capsizing on different hulls and different waves.
-
-- small/rec: At small scales, you don’t need to do any correction to avoid capsizing. The recreational kayak is effectively impossible to capsize on small waves.
-- small/k1: Even our mock K1 is stable without intervention, but you should be able to capsize it with a little “user error”.
-- medium/rec: In medium waves, the rec kayak still stays upright, albeit a bit bouncy.
-- medium/k1: The K1 starts getting close to the capsize angle
-- large/rec: In large waves, the rec kayak finds the tipping point and becomes very difficult to avoid capsize.
-- large/k1: Good luck with this one...
-- flat/rec: A flat kayak on flat water is very stable. A cheerio floating in a bowl of milk.
-- flat/chine: A kayak designed for secondary stability has to lean a little bit to one side to be stable, and requires a little lean help from the paddler. A balancing buoy.
-- flat/deepv: A kayak designed for secondary stability has to lean a little bit to one side to be stable, and requires a little lean help from the paddler. A balancing buoy.
-- chop: A little brisk wind makes small fast waves like small bumps in a road
-- swell: A long ocean swell makes big long hills. The kayak tilts with the hill, but so does the water under it, so it barely notices.
-- face: A steep wave face that stays put is different. Now you do have to get on the edge of the kayak.
-
 ## Part 8. Kinds of water
 
 ### surfing
@@ -538,6 +517,27 @@ Try it
 Diagram: game: sea kayak on a standing wave; sunglasses after 8 s
 
 Now let’s put that current up on a wave
+
+### turn
+
+![turn](thumbs/turn.jpg)
+
+Diagram: simulator: “Select your kayak” (six hulls), “Select the scenario” (seven kinds of water) and “Select the current” (none, 1, 2, 2.5 m/s), each cycled with ◀ ▶; preview with the perfect paddler until play; a “Let’s review” button jumps to the review
+
+Let's see how well you can keep a kayak from capsizing on different hulls and different waves.
+
+- small/rec: At small scales, you don’t need to do any correction to avoid capsizing. The recreational kayak is effectively impossible to capsize on small waves.
+- small/k1: Even our mock K1 is stable without intervention, but you should be able to capsize it with a little “user error”.
+- medium/rec: In medium waves, the rec kayak still stays upright, albeit a bit bouncy.
+- medium/k1: The K1 starts getting close to the capsize angle
+- large/rec: In large waves, the rec kayak finds the tipping point and becomes very difficult to avoid capsize.
+- large/k1: Good luck with this one...
+- flat/rec: A flat kayak on flat water is very stable. A cheerio floating in a bowl of milk.
+- flat/chine: A kayak designed for secondary stability has to lean a little bit to one side to be stable, and requires a little lean help from the paddler. A balancing buoy.
+- flat/deepv: A kayak designed for secondary stability has to lean a little bit to one side to be stable, and requires a little lean help from the paddler. A balancing buoy.
+- chop: A little brisk wind makes small fast waves like small bumps in a road
+- swell: A long ocean swell makes big long hills. The kayak tilts with the hill, but so does the water under it, so it barely notices.
+- face: A steep wave face that stays put is different. Now you do have to get on the edge of the kayak.
 
 ## Part 9. Review, conclusion, and the full demo
 

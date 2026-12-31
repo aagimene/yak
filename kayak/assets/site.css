@@ -254,6 +254,9 @@ button.g-cell:hover { border-color: var(--c); }
 .g-keys .g-go { background: var(--ink); color: #fff; min-width: 5.2rem; touch-action: manipulation; }
 .g-keys .g-go:disabled, .g-keys .g-next:disabled { opacity: 0.25; cursor: default; animation: none; }
 .g-keys .g-next { touch-action: manipulation; }
+.g-keys .g-exit { min-width: auto; padding: 0 0.9rem; font: 700 0.95rem/1 var(--sans); touch-action: manipulation; }
+.g-sel-r { justify-self: center; font: 800 1.2rem/1 var(--sans); min-height: 1.2rem; }
+.g-sel-r .ok { color: #0072B2; } .g-sel-r .no { color: #D55E00; }
 [data-state="done"] .g-next:not(:disabled) { background: var(--ink); color: #fff; animation: nudge-x 1.4s ease-in-out infinite; }
 [data-state="idle"] .g-go { animation: nudge-x 1.4s ease-in-out infinite; }
 @keyframes nudge-x { 50% { transform: scale(1.08); } }

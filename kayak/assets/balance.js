@@ -34,6 +34,7 @@
 //            arm = GZ cos(alpha) + (Cd U|U| / 2) * D * h / (A g)      h: height of G above B
 //        and it carries the kayak sideways (per unit length the kayak's mass is rho*A):
 //            x'' = [ (Cd U|U| / 2) D / A - g sin(slope) ] cos(slope)      (slope = 0 in flow)
+//        A current can also run under waves or a wave face (w.cur, m/s, met suddenly): the same drag is added to their arm.
 //        Valid while the hull is a blunt body in the flow; the deck going under, and the wave the hull makes, are left out.
 // Not modelled: the hull's effect on the water, breaking crests, lift changing the draft.
 import { float, rotate } from './hydro.js';
@@ -89,6 +90,11 @@ export function makeHull(poly, A, kg) {
 
 /** The water at time t for the kayak whose rest position is x0 (m); s is the kayak's state (surf needs s.x, s.v). Everything builds up over the first two seconds. */
 export function water(w, t, x0 = 0, s) {
+  const E = surface(w, t, x0, s);
+  if (w.cur) { E.U = w.cur * Math.min(1, t / 0.25) - (s?.v ?? 0); E.drift = true; }   // a current under the waves, met suddenly
+  return E;
+}
+function surface(w, t, x0, s) {
   const ramp = Math.min(1, t / (w.ramp ?? 2));             // w.ramp: seconds to build up (a current met suddenly, as at an eddy line)
   if (w.kind === 'wave') {
     const om = (2 * Math.PI) / w.T, kap = (om * om) / P.g, e = w.e * ramp, q = kap * x0 - om * t, sn = Math.sin(q), c = Math.cos(q), n = 1 - 2 * e * c + e * e;
@@ -103,10 +109,10 @@ export function water(w, t, x0 = 0, s) {
 
 /** Effective righting arm (m) of `hull` on water state E, at relative tilt psi with the paddler leaning theta. */
 export function arm(hull, E, psi, theta) {
-  if (E.kind === 'wave') return E.gs * hull.gz(psi, theta);
-  if (E.kind === 'face') return hull.gz(psi, theta) * Math.cos(E.alpha) - hull.hgt(psi, theta) * Math.sin(E.alpha);
-  const [D, h] = hull.flow(psi, theta);
-  return hull.gz(psi, theta) * Math.cos(E.alpha) + (0.5 * P.Cd * E.U * Math.abs(E.U) * D * h) / (hull.A * P.g);
+  const [D, h] = hull.flow(psi, theta), drag = E.U ? (0.5 * P.Cd * E.U * Math.abs(E.U) * D * h) / (hull.A * P.g) : 0;
+  if (E.kind === 'wave') return E.gs * hull.gz(psi, theta) + drag;
+  if (E.kind === 'face') return hull.gz(psi, theta) * Math.cos(E.alpha) - hull.hgt(psi, theta) * Math.sin(E.alpha) + drag;
+  return hull.gz(psi, theta) * Math.cos(E.alpha) + drag;
 }
 
 /** Advance the kayak state s = { phi, rate, x, v } by dt with the paddler at lean theta. Returns the water state used. */
@@ -114,7 +120,7 @@ export function step(hull, s, theta, w, t, dt, x0 = 0) {
   const E = water(w, t, x0, s), psi = s.phi - E.alpha;
   s.rate += (-(P.g / (P.k * P.k)) * arm(hull, E, psi, theta) - P.damp * (s.rate - E.rate)) * dt;
   s.phi += s.rate * dt;
-  if (E.kind === 'surf' || E.kind === 'flow') {             // the drag carries the kayak sideways (on a wave, against gravity down the face)
+  if (E.kind === 'surf' || E.kind === 'flow' || E.drift) {             // the drag carries the kayak sideways (on a wave, against gravity down the face)
     const push = (0.5 * P.Cd * E.U * Math.abs(E.U) * hull.flow(psi, theta)[0]) / hull.A, g = E.gamma ?? 0;
     s.v += (push - P.g * Math.sin(g)) * Math.cos(g) * dt;
     s.x += s.v * dt;

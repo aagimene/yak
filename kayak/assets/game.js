@@ -27,8 +27,9 @@ addEventListener('blur', () => { held.a = held.d = 0; });
  *   hulls: [{ key, label, color, poly, A, kg } | { ..., make() -> { poly, A, kg, color } }].
  *   stages: a guided walk, [{ water, hull }]; hull is a key, or null to let the player choose. The → button steps through
  *           them in order, but any cell of the table can be tried at any time. onStage('small/rec' | 'intro') is called as it moves.
- *   select: a game-style chooser instead: "Select your kayak" and "Select the scenario" (from waters), each cycled with ◀ ▶.
+ *   select: a game-style chooser instead (and a third, "Select the current", from currents: m/s, 0 = none): "Select your kayak" and "Select the scenario" (from waters), each cycled with ◀ ▶.
  *           Until play, a preview runs: the chosen kayak on the chosen water, balanced by the perfect paddler. onStage('flat/rec') on each change.
+ *   exit: { label, go() }: a button out of the game (to the next part of the story).
  *   rigid: (auto) the paddler sits still and does not lean.  side: (auto) several hulls ride side by side on waves.
  *   vectors: (auto) gravity and buoyancy arrows.  inset: (auto) 'arm', the righting-arm curve sitting upright and as leaned now;
  *           'lean', each paddler's hip lean over the last few seconds.
@@ -40,16 +41,19 @@ export function createGame(el) {
   el.innerHTML = `<svg class="g-scene" viewBox="0 0 800 530" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
     <div class="g-bar">
       <div class="g-track"></div>
-      <div class="g-keys"><button type="button" data-lean="-1" aria-label="A">A</button><button type="button" class="g-go"></button><button type="button" data-lean="1" aria-label="D">D</button><button type="button" class="g-next" aria-label="next">→</button></div>
+      <div class="g-keys"><button type="button" data-lean="-1" aria-label="A">A</button><button type="button" class="g-go"></button><button type="button" data-lean="1" aria-label="D">D</button><button type="button" class="g-next" aria-label="next">→</button><button type="button" class="g-exit" hidden></button></div>
     </div>`;
-  const sceneEl = el.querySelector('.g-scene'), track = el.querySelector('.g-track'), go = el.querySelector('.g-go'), next = el.querySelector('.g-next');
-  let cfg = { hulls: [] }, boats = [], si = 0, wk = 'flat', me = 0, results = {}, tried = false;
+  const exitEl = el.querySelector('.g-exit'), sceneEl = el.querySelector('.g-scene'), track = el.querySelector('.g-track'), go = el.querySelector('.g-go'), next = el.querySelector('.g-next');
+  let cfg = { hulls: [] }, boats = [], si = 0, wk = 'flat', ci = 0, me = 0, results = {}, tried = false;
   let state = 'idle', t = 0, raf = 0, last = 0, acc = 0, press = 0, outcome = null, armTop = 0, overAt = null;
   const stage = () => cfg.stages?.[si], guided = () => !!cfg.stages;
+  const curNow = () => (cfg.select ? cfg.currents?.[ci] ?? 0 : 0);
+  const W = () => (curNow() ? { ...WATER[wk], cur: curNow() } : WATER[wk]);       // the water now, with any current under it
+  const combo = (h = cfg.hulls[me].key) => `${wk}/${curNow()}/${h}`;
 
   function set(c) {
     cfg = c;
-    si = 0; results = {};
+    si = 0; ci = 0; results = {};
     wk = guided() ? c.stages[0].water : c.water ?? c.waters?.[0] ?? 'flat';
     me = guided() && stage().hull ? c.hulls.findIndex(h => h.key === stage().hull) : 0;
     el.classList.toggle('auto', !!c.auto);
@@ -61,7 +65,7 @@ export function createGame(el) {
   }
   function reset() {
     if (!cfg.hulls.length) return;
-    const w = WATER[wk], all = w.kind === 'wave' && cfg.hulls.length > 1 && !cfg.select && (!cfg.auto || cfg.side);
+    const w = W(), all = w.kind === 'wave' && cfg.hulls.length > 1 && !cfg.select && (!cfg.auto || cfg.side);
     boats = cfg.hulls.map((h, i) => {
       if (!all && i !== me) return null;
       const d = h.make ? h.make() : h;
@@ -80,16 +84,19 @@ export function createGame(el) {
     const busy = state === 'running';
     go.disabled = busy;
     next.hidden = !guided();
+    exitEl.hidden = !cfg.exit;
+    if (cfg.exit) exitEl.textContent = cfg.exit.label;
     next.disabled = busy || si >= (cfg.stages?.length ?? 0) - 1;
     el.dataset.state = state;
     if (cfg.select) {                                      // two carousels, as in a game's select screens
       const h = cfg.hulls[me], tick = r => (r === 'ok' ? ' <span class="ok">✓</span>' : r === 'over' ? ' <span class="no">✗</span>' : '');
-      const done = Object.values(results).filter(r => r === 'ok').length, all = cfg.hulls.length * cfg.waters.length;
+      const done = Object.values(results).filter(r => r === 'ok').length, all = cfg.hulls.length * cfg.waters.length * (cfg.currents?.length ?? 1);
       const row = (kind, head, label, color, r) => `<div class="g-sel"><span class="g-sel-h">${head}</span><button type="button" data-cyc="${kind}" data-d="-1" aria-label="previous"${busy ? ' disabled' : ''}>◀</button>` +
         `<b class="g-sel-v" style="color:${color}">${label}${tick(r)}</b><button type="button" data-cyc="${kind}" data-d="1" aria-label="next"${busy ? ' disabled' : ''}>▶</button></div>`;
       track.innerHTML = row('hull', 'Select your kayak', h.label, h.color) +
-        row('water', 'Select the scenario', WATER_LABELS[wk], INK, results[wk + '/' + h.key]) +      // the mark: this kayak in this scenario
-        `<span class="g-sel-n">✓ ${done} / ${all}</span>`;
+        row('water', 'Select the scenario', WATER_LABELS[wk], INK) +
+        (cfg.currents ? row('cur', 'Select the current', curNow() ? `${curNow()} m/s` : 'none', '#3f8fc4') : '') +
+        `<span class="g-sel-r">${tick(results[combo()])}</span><span class="g-sel-n">✓ ${done} / ${all}</span>`;
       next.hidden = true;
     } else if (guided()) {
       const rows = [...new Set(cfg.stages.map(s => s.water))];
@@ -116,7 +123,8 @@ export function createGame(el) {
   function finish(ok) {
     state = 'done'; outcome = ok ? 'ok' : 'over';
     const key = boats[me].key;
-    if ((guided() || cfg.select) && results[wk + '/' + key] !== 'ok') results[wk + '/' + key] = outcome;
+    const rk = cfg.select ? combo(key) : wk + '/' + key;
+    if ((guided() || cfg.select) && results[rk] !== 'ok') results[rk] = outcome;
     if (ok) (survived[key] ??= new Set()).add(wk);
     sync();
   }
@@ -134,7 +142,7 @@ export function createGame(el) {
     if (state !== 'running' && state !== 'preview' && !flipping) return;
     acc += last ? Math.min(0.05, (now - last) / 1000) : 0;
     last = now;
-    const w = WATER[wk];
+    const w = W();
     const demo = cfg.auto || state === 'preview';
     while (acc >= DT && (state === 'running' || state === 'preview')) {
       acc -= DT;
@@ -161,7 +169,7 @@ export function createGame(el) {
 
   // Where a point of the water at rest position x (m) is drawn, and the camera for long swells.
   function view() {
-    const w = WATER[wk], mine = boats[me], Em = mine ? water(w, t, mine.x0, mine.s) : null;
+    const w = W(), mine = boats[me], Em = mine ? water(w, t, mine.x0, mine.s) : null;
     const cam = w.follow && Em ? [Em.dx, Em.dy] : [0, 0];
     const surf = x => {
       if (w.kind === 'wave') { const E = water(w, t, x); return [CX + S * (x + E.dx - cam[0]), WY - S * (E.dy - cam[1])]; }
@@ -231,9 +239,9 @@ export function createGame(el) {
       const y = WY - S * (k - V.cam[1]);
       if (y > -10 && y < 540) back += `<line x1="0" x2="800" y1="${n1(y)}" y2="${n1(y)}" stroke="#d9d6cf" stroke-width="2" stroke-dasharray="14 10"/>`;
     }
-    if (mine && (w.kind === 'flow' || w.kind === 'surf')) {    // streaks carried along by the moving water
-      const E = water(w, t, 0, mine.s), r = w.ramp ?? 2, span = 7;
-      const moved = w.U * (t < r ? (t * t) / (2 * r) : t - r / 2) - (w.kind === 'flow' ? mine.s.x : 0);      // water past the kayak: a drifting kayak stops seeing it move
+    if (mine && (w.kind === 'flow' || w.kind === 'surf' || w.cur)) {    // streaks carried along by the moving water
+      const E = water(w, t, 0, mine.s), r = w.cur ? 0.25 : w.ramp ?? 2, U = w.cur || w.U, span = 7;
+      const moved = U * (t < r ? (t * t) / (2 * r) : t - r / 2) - (w.kind === 'flow' || w.cur ? mine.s.x : 0);      // water past the kayak: a drifting kayak stops seeing it move
       for (let i = 0; i < 9; i++) for (const depth of [0.16, 0.42]) {
         const x = ((((i * span) / 9 + (depth > 0.3 ? 0.4 : 0) + moved * (depth > 0.3 ? 0.8 : 1)) % span) + span) % span - span / 2;
         const p = V.surf(w.kind === 'surf' ? x + w.L / 4 : x), q = V.surf(w.kind === 'surf' ? x + w.L / 4 + 0.22 : x + 0.22), o = depth * S;
@@ -276,6 +284,7 @@ export function createGame(el) {
     if (b.dataset.cyc) {                                     // ◀ ▶ on a select carousel
       const d = +b.dataset.d;
       if (b.dataset.cyc === 'hull') me = (me + d + cfg.hulls.length) % cfg.hulls.length;
+      else if (b.dataset.cyc === 'cur') ci = (ci + d + cfg.currents.length) % cfg.currents.length;
       else { const ws = cfg.waters, i = ws.indexOf(wk); wk = ws[(i + d + ws.length) % ws.length]; }
       reset();
       cfg.onStage?.(wk + '/' + cfg.hulls[me].key);
@@ -293,6 +302,7 @@ export function createGame(el) {
     }
     else if (b === go) start();
     else if (b === next) advance();
+    else if (b === exitEl) cfg.exit?.go();
   });
   for (const b of el.querySelectorAll('[data-lean]')) {
     b.addEventListener('pointerdown', e => { press = +b.dataset.lean; b.setPointerCapture(e.pointerId); api.poke(); e.preventDefault(); });
