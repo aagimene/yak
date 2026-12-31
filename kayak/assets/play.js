@@ -1,7 +1,7 @@
 // Playground: drag the section's points and G, tilt it, watch the righting-arm curve.
 import { float, gzCurve, capsizeAngle, loftMeanArea, floatLoft, gzCurveLoft } from './hydro.js';
 import { sectionSVG, chartSVG, loftSVG, arrow, INK, HULLS } from './draw.js';
-import { SHAPES } from './shapes.js';
+import { SHAPES, LABELS } from './shapes.js';
 import { createGame } from './game.js';
 
 const el = document.querySelector('.play');
@@ -14,8 +14,11 @@ const NS = 'http://www.w3.org/2000/svg';
 // mode '3d': the same section is the midship station of a hull lofted in straight lines to a
 // point at bow and stern (at gunwale height). It floats at the same upright draft as the slice.
 const st = { pts: [], kg: 0.3, A: 0.032, heel: 0, color: INK, mode: '2d', yaw: 0.6 };
+const KEYS = ['rec', 'sea', 'k1', 'round', 'chine', 'deepv', 'barge'];
+let mine = null;                                             // the reader's own design, kept while they look at the presets
 
 function load(key) {
+  if (key === 'custom') { if (mine) Object.assign(st, structuredClone(mine)); markPreset(null); render(); return; }
   const s = SHAPES[key];
   if (s.pts) {                                              // a shape given as points: add midpoints to the longest sides until there are N + 1
     st.pts = s.pts.map(p => [...p]);
@@ -32,9 +35,10 @@ function load(key) {
   }
   st.pts[0] = [0, 0];
   Object.assign(st, { kg: s.kg, A: s.A, color: HULLS[key] ?? INK });
-  for (const b of el.querySelectorAll('[data-shape]')) b.setAttribute('aria-pressed', b.dataset.shape === key);
+  markPreset(key);
   render();
 }
+function markPreset(key) { for (const b of el.querySelectorAll('[data-shape]')) b.setAttribute('aria-pressed', b.dataset.shape === key); }
 
 const polygon = () => [...st.pts.slice().reverse(), ...st.pts.slice(1).map(([y, z]) => [-y, z])];
 
@@ -93,7 +97,10 @@ function move(i, [y, z]) {
   else st.pts[i] = [i === 0 ? 0 : clamp(y, 0.02, 0.5), clamp(z, -0.15, 0.45)];
   st.color = INK;
   el.classList.add('used');
-  for (const b of el.querySelectorAll('[data-shape]')) b.setAttribute('aria-pressed', false);
+  markPreset(null);
+  mine = structuredClone({ pts: st.pts, kg: st.kg, A: st.A, color: INK });
+  game.pick('custom');
+  game.forget('custom');
   schedule();
 }
 
@@ -132,6 +139,13 @@ let turn = null;
 view3d.addEventListener('pointerdown', e => { turn = { x: e.clientX, yaw: st.yaw }; view3d.setPointerCapture(e.pointerId); });
 view3d.addEventListener('pointermove', e => { if (turn) { st.yaw = turn.yaw + (e.clientX - turn.x) * 0.012; schedule(); } });
 for (const type of ['pointerup', 'pointercancel']) view3d.addEventListener(type, () => { turn = null; });
-for (const b of el.querySelectorAll('[data-shape]')) b.addEventListener('click', () => load(b.dataset.shape));
+for (const b of el.querySelectorAll('[data-shape]')) b.addEventListener('click', () => { load(b.dataset.shape); game.pick(b.dataset.shape); });
 load('sea');
-game.set({ hulls: [{ key: 'custom', label: '', color: INK, make: () => ({ poly: polygon(), A: st.A, kg: st.kg, color: st.color }) }], waters: ['flat', 'small', 'medium', 'large', 'chop', 'swell', 'face', 'current', 'surf'], water: 'small' });
+// The game plays whatever the editor shows: picking a kayak in its carousel loads it into the editor, and editing picks "your design".
+const now = () => ({ poly: polygon(), A: st.A, kg: st.kg, color: st.color });
+game.set({
+  hulls: [...KEYS.map(k => ({ key: k, label: LABELS[k], color: HULLS[k], make: now })), { key: 'custom', label: 'your design', color: INK, make: now }],
+  waters: ['flat', 'small', 'medium', 'large', 'chop', 'swell', 'face', 'surf'], currents: [0, 1, 2, 2.5], select: true,
+  onHull: load,
+});
+game.pick('sea');

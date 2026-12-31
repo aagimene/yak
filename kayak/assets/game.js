@@ -29,6 +29,7 @@ addEventListener('blur', () => { held.a = held.d = 0; });
  *           them in order, but any cell of the table can be tried at any time. onStage('small/rec' | 'intro') is called as it moves.
  *   select: a game-style chooser instead (and a third, "Select the current", from currents: m/s, 0 = none): "Select your kayak" and "Select the scenario" (from waters), each cycled with ◀ ▶.
  *           Until play, a preview runs: the chosen kayak on the chosen water, balanced by the perfect paddler. onStage('flat/rec') on each change.
+ *   onHull(key): (select) called when the kayak carousel moves. api.pick(key) moves it from outside; api.forget(key) clears that kayak's results.
  *   exit: { label, go() }: a button out of the game (to the next part of the story).
  *   rigid: (auto) the paddler sits still and does not lean.  side: (auto) several hulls ride side by side on waves.
  *   vectors: (auto) gravity and buoyancy arrows.  inset: (auto) 'arm', the righting-arm curve sitting upright and as leaned now;
@@ -47,7 +48,7 @@ export function createGame(el) {
   let cfg = { hulls: [] }, boats = [], si = 0, wk = 'flat', ci = 0, me = 0, results = {}, tried = false;
   let state = 'idle', t = 0, raf = 0, last = 0, acc = 0, press = 0, outcome = null, armTop = 0, overAt = null;
   const stage = () => cfg.stages?.[si], guided = () => !!cfg.stages;
-  const curNow = () => (cfg.select ? cfg.currents?.[ci] ?? 0 : 0);
+  const curNow = () => (cfg.select && /wave|face/.test(WATER[wk].kind) ? cfg.currents?.[ci] ?? 0 : 0);      // a current runs under waves and faces only
   const W = () => (curNow() ? { ...WATER[wk], cur: curNow() } : WATER[wk]);       // the water now, with any current under it
   const combo = (h = cfg.hulls[me].key) => `${wk}/${curNow()}/${h}`;
 
@@ -90,12 +91,12 @@ export function createGame(el) {
     el.dataset.state = state;
     if (cfg.select) {                                      // two carousels, as in a game's select screens
       const h = cfg.hulls[me], tick = r => (r === 'ok' ? ' <span class="ok">✓</span>' : r === 'over' ? ' <span class="no">✗</span>' : '');
-      const done = Object.values(results).filter(r => r === 'ok').length, all = cfg.hulls.length * cfg.waters.length * (cfg.currents?.length ?? 1);
+      const done = Object.values(results).filter(r => r === 'ok').length, all = cfg.hulls.length * cfg.waters.reduce((n, w) => n + (cfg.currents && /wave|face/.test(WATER[w].kind) ? cfg.currents.length : 1), 0);
       const row = (kind, head, label, color, r) => `<div class="g-sel"><span class="g-sel-h">${head}</span><button type="button" data-cyc="${kind}" data-d="-1" aria-label="previous"${busy ? ' disabled' : ''}>◀</button>` +
         `<b class="g-sel-v" style="color:${color}">${label}${tick(r)}</b><button type="button" data-cyc="${kind}" data-d="1" aria-label="next"${busy ? ' disabled' : ''}>▶</button></div>`;
       track.innerHTML = row('hull', 'Select your kayak', h.label, h.color) +
         row('water', 'Select the scenario', WATER_LABELS[wk], INK) +
-        (cfg.currents ? row('cur', 'Select the current', curNow() ? `${curNow()} m/s` : 'none', '#3f8fc4') : '') +
+        (cfg.currents && /wave|face/.test(WATER[wk].kind) ? row('cur', 'Select the current', curNow() ? `${curNow()} m/s` : 'none', '#3f8fc4') : '') +
         `<span class="g-sel-r">${tick(results[combo()])}</span><span class="g-sel-n">✓ ${done} / ${all}</span>`;
       next.hidden = true;
     } else if (guided()) {
@@ -283,7 +284,7 @@ export function createGame(el) {
     if (!b) return;
     if (b.dataset.cyc) {                                     // ◀ ▶ on a select carousel
       const d = +b.dataset.d;
-      if (b.dataset.cyc === 'hull') me = (me + d + cfg.hulls.length) % cfg.hulls.length;
+      if (b.dataset.cyc === 'hull') { me = (me + d + cfg.hulls.length) % cfg.hulls.length; cfg.onHull?.(cfg.hulls[me].key); }
       else if (b.dataset.cyc === 'cur') ci = (ci + d + cfg.currents.length) % cfg.currents.length;
       else { const ws = cfg.waters, i = ws.indexOf(wk); wk = ws[(i + d + ws.length) % ws.length]; }
       reset();
@@ -312,6 +313,10 @@ export function createGame(el) {
   const api = {
     set, stop,
     poke() { if (state === 'idle' || state === 'preview') start(); },
+    /** Select the kayak with this key (select mode), unless a go is under way. */
+    pick(key) { const i = cfg.hulls.findIndex(h => h.key === key); if (i >= 0 && i !== me && state !== 'running') { me = i; reset(); cfg.onStage?.(wk + '/' + key); } },
+    /** Forget the results of the kayak with this key (its shape changed). */
+    forget(key) { for (const k of Object.keys(results)) if (k.endsWith('/' + key)) delete results[k]; sync(); },
     /** The hull's shape changed (playground): show it, unless a go is under way. */
     refresh() { if (state !== 'running') reset(); },
   };
