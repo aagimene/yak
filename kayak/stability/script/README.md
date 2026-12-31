@@ -579,7 +579,7 @@ Now design your own. Change the shape, watch the curve change, then paddle it.
 
 ### tries
 
-Diagram: text only
+Diagram: text only, with the interactive demo card under the list (last slide)
 
 Try these challenges, on your own or against a friend:
 
@@ -588,9 +588,3 @@ Try these challenges, on your own or against a friend:
 3. Try to maximize the amount you can tilt before capsizing.
 4. Try to minimize it without being completely unstable.
 5. Make a profile that changes gradually, or has erratic changes.
-
-### forth
-
-Diagram: text only; then the link to the demo
-
-Now go forth and see how different hull shapes can affect your ability to keep a kayak from capsizing in different wave scenarios!

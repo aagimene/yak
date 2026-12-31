@@ -104,7 +104,7 @@ const SCENES = {
   rev2:     { view: 'gallery', gp: 1, gs: 1, merge: 1 },
   rev3:     { view: 'plot', chart: ['rec', 'deepv'], bands: 'both' },
   design:   { view: 'none' },
-  tries:    { view: 'none' },
+  tries:    { view: 'none', link: { href: 'demo/', label: 'interactive demo' } },      // the last slide: on to the demo
   forth:    { view: 'none' },
 };
 
@@ -125,7 +125,9 @@ for (const s of steps) {
   const len = staged.length ? Math.max(...staged.map(p => p.textContent.trim().length)) : s.querySelector("ol") ? 100 : s.textContent.trim().length;
   if (len > 90) s.classList.add('long');
   if (len > 170) s.classList.add('xlong');
-  snaps.append(Object.assign(document.createElement('div'), { className: 'snap' }));     // one snap stop per step
+  snaps.append(Object.assign(document.createElement('div'), { className: 'snap' }));
+  const link = SCENES[s.dataset.scene]?.link;                 // a card inside the slide, leading on
+  if (link) s.insertAdjacentHTML('beforeend', `<a class="card step-link" href="${link.href}"><span>${link.label}</span><b aria-hidden="true">→</b></a>`);     // one snap stop per step
 }
 root.classList.add('snapping');                  // scroll snapping only once the snap stops exist
 
